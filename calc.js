@@ -841,6 +841,9 @@
     return { ok: true, data: data };
   }
 
+  /** HTML に入れる字を逃がす（& < > " '）。画面の組み立て（main.js・group.js・kondate/kondate.js）はどれもこれを使う */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
   var api = {
     LIMITS: LIMITS,
     makeRng: makeRng, seedLabel: seedLabel, parseSeedLabel: parseSeedLabel,
@@ -853,6 +856,7 @@
     encodeDutyShare: encodeDutyShare, decodeDutyShare: decodeDutyShare,
     normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, addHistory: addHistory,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
+    esc: esc,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

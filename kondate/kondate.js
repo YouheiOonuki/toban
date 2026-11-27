@@ -7,7 +7,7 @@
   var C = window.Calc, K = window.Kondate;
   var KEY = 'toban_kondate';
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var esc = C.esc;
 
   var st;
   try { st = K.normalize(JSON.parse(localStorage.getItem(KEY) || 'null'), new Date()); } catch (e) { st = K.normalize(null, new Date()); }
