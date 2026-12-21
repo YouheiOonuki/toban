@@ -210,6 +210,9 @@ table.roster tbody th { text-align: left; }
 .group li .g { font-size: var(--fs-s); color: var(--muted); margin-left: var(--sp-1); }
 .group.bad { border-top: 4px solid var(--error); }
 
+/* 開いた時点に見せる例の印 */
+.ex-tag { display: inline-block; margin-right: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--error); border-radius: var(--radius); font-weight: 700; color: var(--error); }
+
 /* 印刷するもの: 画面では出さない。印刷では、print-area を持つページ（当番表・班分け・献立の紙）だけ、これだけを出す（紙は白地に黒）。
    使い方などの print-area を持たないページは、本文がそのまま紙に出る（Q-444: 全ページで本文を隠して白紙になっていた） */
 .print-area { display: none; }
@@ -219,6 +222,8 @@ table.roster tbody th { text-align: left; }
   body:has(> .print-area) > *:not(.print-area) { display: none !important; }
   .print-area { display: block; }
   .sheet { color: #000; }
+  .is-example .sheet { position: relative; }
+  .is-example .sheet::before { content: '例'; position: absolute; right: 0; top: 0; border: 0.4mm solid #c0392b; border-radius: 1mm; padding: 0.3mm 2mm; font-size: 12pt; font-weight: 700; line-height: 1.2; color: #c0392b; }
   .p-title { font-size: 20pt; text-align: center; margin: 0 0 2mm; }
   .p-sub { text-align: center; font-size: 11pt; margin: 0 0 4mm; }
   .p-h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }

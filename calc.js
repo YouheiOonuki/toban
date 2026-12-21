@@ -123,6 +123,23 @@
     var n = Number(m[1].replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }));
     return n >= 1 ? Math.min(n, LIMITS.people) : 0;
   }
+  /**
+   * 名簿の印（「,男」「,女」★）に合わせて、条件「男女」「★」を入れた設定を返す（もとの s は変えない）。
+   * 本人が外した条件（Auto が 'off'）は入れない。自動で入れた条件は、名簿から印が無くなったら外す
+   */
+  function autoConds(s, people) {
+    var out = Object.assign({}, s);
+    [['gender', people.some(function (p) { return p.g; })], ['star', people.some(function (p) { return p.star; })]].forEach(function (c) {
+      var key = c[0], auto = key + 'Auto';
+      if (c[1] && !s[key] && s[auto] !== 'off') { out[key] = true; out[auto] = 'on'; }
+      else if (!c[1] && s[auto] === 'on') { out[key] = false; out[auto] = ''; }
+    });
+    return out;
+  }
+  /** 班の例を出すか: 名簿・別の班・同じ班・記録がどれも空のとき */
+  function isGroupEmpty(s) {
+    return !s.numbers && !(s.people + s.apart + s.together).trim() && !s.history.length;
+  }
   /** 番号だけの名簿（1, 2, …, n） */
   function numberPeople(n) {
     var out = [];
@@ -791,6 +808,8 @@
       n: intIn(o.n, 1, LIMITS.people, 6),
       gender: !!o.gender,
       star: !!o.star,
+      genderAuto: oneOf(o.genderAuto, ['', 'on', 'off'], ''),   // 'on' = 名簿の印から入れた、'off' = 本人が外した（autoConds）
+      starAuto: oneOf(o.starAuto, ['', 'on', 'off'], ''),
       apart: String(o.apart == null ? '' : o.apart).slice(0, 4000),
       together: String(o.together == null ? '' : o.together).slice(0, 4000),
       avoidPrev: !!o.avoidPrev,
@@ -854,7 +873,7 @@
     assignMin: assignMin, monthEnd: monthEnd, parseYmd: parseYmd, ymd: ymd,
     encodeGroupShare: encodeGroupShare, decodeGroupShare: decodeGroupShare,
     encodeDutyShare: encodeDutyShare, decodeDutyShare: decodeDutyShare,
-    normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, addHistory: addHistory,
+    normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, autoConds: autoConds, isGroupEmpty: isGroupEmpty, addHistory: addHistory,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
     esc: esc,
   };
