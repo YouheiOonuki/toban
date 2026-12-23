@@ -1,5 +1,5 @@
 'use strict';
-// 型 A: <main> の最初の段落は答えの文。今の最初の段落（「▶ …」のリンク）は字を変えずにその後ろ。
+// 型 A: <main> の最初の段落は答えの文。今の最初の段落（「…」のリンク）は字を変えずにその後ろ。
 // 足した回: yorozu-plans D992・Q-1201
 // title・description・h1 は変えない（このテストは見ない。字は行のまま）
 const test = require('node:test');
@@ -16,7 +16,7 @@ const firstP = html => {
 const PAGES = [
   ["en/guide.html",
     "Paste a list and choose the number of groups or people per group. The groups appear right away, and group sizes differ by one person at most. You can balance gender, spread ★ people, keep people apart or together, and avoid last time's groups. The same draw number and the same input give the same groups every time.",
-    "▶ Make groups"],
+    "Make groups"],
 ];
 
 for (const [file, answer, link] of PAGES) {
