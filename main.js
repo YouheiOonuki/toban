@@ -79,7 +79,16 @@
 
   var last = null;   // いま出している表（印刷・共有に使う）
 
+  // 折りたたみの設定は、狭い幅では見本の下に在る。見本の行の数が替わっても、触っている欄が動かないようにする
+  // （Safari は自分で直さず、押した丸や四角に focus も移さないので、最後に触った物で測る）
+  var touched = null;
+  ['input', 'change', 'click'].forEach(function (t) { document.addEventListener(t, function (e) { touched = e.target; }, true); });
   function compute() {
+    var a = touched && touched.isConnected && touched.closest('.v3-make') ? touched : null, y = a && a.getBoundingClientRect().top;
+    draw();
+    if (a && a.getClientRects().length) window.scrollBy(0, a.getBoundingClientRect().top - y);
+  }
+  function draw() {
     var f = readForm();
     state = C.normalizeDuty(f);
     var s = state.settings;
@@ -137,7 +146,7 @@
     var counts = C.countTable(table, P, duties.length);
     var totals = counts.map(function (c) { return c.total; });
     var lo = Math.min.apply(null, totals), hi = Math.max.apply(null, totals);
-    el.summary.textContent = T.summary(lo, hi, names);
+    el.summary.textContent = T.by(lo, hi, names, empty);
     if (empty) notes.push(T.empty(empty));
     if (rr.skipped.length && s.skipHolidays) notes.push(T.skipped(rr.skipped.map(function (x) { return { label: dateLabel(x.date), name: x.name }; })));
     renderNotes(notes);
@@ -151,7 +160,7 @@
     buildPrint();
     var made = T.made(pages(), names, rows.length, unit);
     showMade(made, false);
-    bar.set(made.join(''));
+    bar.set(made.join('') + (empty ? '　空き ' + empty : ''));
     summaries();
     save();
     window.yzUsed?.();
@@ -211,7 +220,7 @@
     // 1 枚に収まりやすいように、行が多いときは字と余白を小さく（回数の表も数える）
     var dense = last.rows.length + (el.printCounts.checked ? last.names.length + 3 : 0) > 26 ? ' dense' : '';
     el.printArea.innerHTML = '<div class="sheet duty-sheet' + dense + '">' + sheetInner(last, ['h1', 'h2']) + '</div>';
-    el.paper.innerHTML = sheetInner(last, ['p', 'h3']);
+    el.paper.innerHTML = '<p class="v3-side">' + T.side + '</p>' + sheetInner(last, ['p', 'h3']);
     cutPaper();
   }
   // 見本は、狭い幅では初めの 10 行まで（下の設定まで遠くならないように）。ボタンで全部出す
@@ -224,10 +233,16 @@
       for (var x = first.nextElementSibling; x; x = x.nextElementSibling) x.classList.add('is-more');
     }
     el.paper.classList.toggle('is-cut', rest > 2 && !whole);
+    markWide();
     el.more.hidden = rest <= 2;
     el.more.textContent = whole ? T.less : T.more(rest, last.unit);
     el.more.setAttribute('aria-expanded', String(whole));
   }
+  function markWide() {
+    el.paper.classList.remove('is-wide');
+    el.paper.classList.toggle('is-wide', el.paper.scrollWidth > el.paper.clientWidth + 1);
+  }
+  window.addEventListener('resize', markWide);
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
   // 紙の枚数: 紙と同じ幅・同じ字で組んで、行の高さから数える
   function pages() {

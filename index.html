@@ -69,15 +69,17 @@
 
     <h1>当番表を作る</h1>
 
-    <!-- 面: 出来上がる物の 1 行と、主のボタン 1 つ -->
+    <!-- 面: 出来上がる物の 1 行・1 人の回数・主のボタン 1 つ -->
     <section class="v3-out" id="result-card" tabindex="-1" aria-label="当番表">
-      <p class="v3-made" id="made" aria-live="polite"></p>
+      <div class="v3-say2" aria-live="polite">
+        <p class="v3-made" id="made"></p>
+        <p class="v3-by" id="summary"></p>
+      </div>
       <button type="button" id="print" class="btn-primary">印刷する</button>
     </section>
 
-    <!-- 出来上がりの見本（紙と同じ中身） -->
-    <section class="v3-sample" id="sample" tabindex="-1" aria-labelledby="h-sample">
-      <h2 class="visually-hidden" id="h-sample">見本</h2>
+    <!-- 主な入力 -->
+    <div class="v3-set">
       <div id="shared-banner" class="notice" hidden>
         <p id="shared-msg"></p>
         <p class="btn-row">
@@ -85,10 +87,35 @@
           <a class="btn" href="./">自分の当番表を作る</a>
         </p>
       </div>
+      <form id="form" autocomplete="off" onsubmit="return false">
+        <fieldset>
+          <legend class="visually-hidden">設定</legend>
+          <div class="two">
+          <div class="field">
+            <label for="people">担当する人</label>
+            <textarea id="people" aria-describedby="people-how" rows="6" spellcheck="false" placeholder="例：&#10;青木&#10;井上&#10;上田"></textarea>
+            <p class="hint" id="people-how">1 行に 1 人。班でも</p>
+          </div>
+          <div class="field">
+            <label for="duties">当番の種類</label>
+            <textarea id="duties" aria-describedby="duties-how" rows="6" spellcheck="false" placeholder="例：&#10;日直&#10;給食 2"></textarea>
+            <p class="hint" id="duties-how">1 行に 1 つ。「給食 2」で 1 回 2 人</p>
+          </div>
+          </div>
+          <div class="v3-f">
+            <label for="start">はじめの日</label>
+            <span class="v3-v is-date"><input type="date" id="start"></span>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+
+    <!-- 出来上がりの見本（紙と同じ中身） -->
+    <section class="v3-sample" id="sample" tabindex="-1" aria-labelledby="h-sample">
+      <h2 class="visually-hidden" id="h-sample">見本</h2>
       <div class="v3-paper" id="paper"></div>
       <button type="button" class="btn v3-more" id="more" aria-expanded="false" aria-controls="paper" hidden></button>
       <div aria-live="polite">
-        <p id="summary"></p>
         <ul id="notes" class="notes"></ul>
       </div>
       <p class="btn-row" id="reroll-row" hidden><button type="button" id="reroll" class="btn">くじを引き直す</button> <span id="seed-label"></span></p>
@@ -98,28 +125,8 @@
       </details>
     </section>
 
-    <!-- 設定 -->
-    <div class="v3-set">
-      <form id="form" autocomplete="off" onsubmit="return false">
-        <fieldset>
-          <legend class="visually-hidden">設定</legend>
-          <div class="two">
-          <div class="field">
-            <label for="people">担当する人（1 行に 1 人。班でも）</label>
-            <textarea id="people" rows="6" spellcheck="false" placeholder="例：&#10;青木&#10;井上&#10;上田"></textarea>
-          </div>
-          <div class="field">
-            <label for="duties">当番の種類（1 行に 1 つ。「給食 2」で 1 回 2 人）</label>
-            <textarea id="duties" rows="6" spellcheck="false" placeholder="例：&#10;日直&#10;給食 2"></textarea>
-          </div>
-          </div>
-          <div class="v3-f">
-            <label for="start">はじめの日</label>
-            <span class="v3-v is-date"><input type="date" id="start"></span>
-          </div>
-        </fieldset>
-      </form>
-
+    <!-- 折りたたみの設定 -->
+    <div class="v3-fold">
       <div class="opts v3-opts">
         <!-- 終わりの日は既定（はじめの日から 1 か月）で足りるので、結果の後ろの折りたたみへ（ROADMAP 7.73 判断 2。入力欄 3） -->
         <details class="v3-opt" id="opt-end">

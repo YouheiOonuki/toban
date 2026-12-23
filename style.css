@@ -240,14 +240,22 @@ table.roster tbody th { text-align: left; }
 /* 当番表の画面（v3）の見本 */
 .v3-paper .p-title { font-weight: 700; line-height: 1.4; }
 @media (min-width: 961px) { .v3-paper wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
-.v3-make .two { align-items: end; }
+html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は main.js の compute が保つ */
+.v3-make .hint { margin-top: var(--sp-1); }
+.v3-make .v3-set .field { margin-bottom: var(--sp-3); }
+@media (max-width: 799.98px) {
+  .v3-make .two { grid-template-columns: 1fr; }
+  .v3-make #duties { height: 7.5rem; }
+  .v3-paper .p-table { font-size: 15px; }
+  .v3-paper .p-table :is(th, td) { padding: 6px 4px; }
+}
 .v3-make .check { display: flex; margin-bottom: 0; }
 .v3-make .days .check + .check { margin-top: 0; }
 .v3-paper :is(.p-sub, .p-credit) { font-size: 15px; }
 .v3-paper .p-table.p-counts { width: auto; min-width: 60%; }
 .v3-sample > .btn { margin-top: var(--sp-3); }
-.v3-sample > div > #summary { margin-top: var(--sp-3); font-weight: 700; }
-.v3-sample > .notice { margin-bottom: var(--sp-4); background: none; padding-block: 0; }
+.v3-sample > div > .notes { margin-top: var(--sp-3); }
+.v3-set > .notice { margin-bottom: var(--sp-4); background: none; padding-block: 0; }
 
 @media print {
   @page { size: A4 portrait; margin: 12mm; }

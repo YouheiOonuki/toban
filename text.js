@@ -168,9 +168,12 @@
     made: function (pages, names, rows, unit) {   // 面の 1 行を 2 つに分けた物（間で折れる）
       return ['A4 ' + pages + '枚。', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
     },
-    summary: function (lo, hi, names) { return '1 ' + unitOf(names) + ' ' + (lo === hi ? lo : lo + '〜' + hi) + ' 回' + (hi - lo > 0 ? '（差 ' + (hi - lo) + ' 回）' : ''); },
+    by: function (lo, hi, names, empty) {   // 面に添える 1 行。空きが在る時は空きを先に
+      return (empty ? '空き ' + empty + 'か所・' : '') + '1' + unitOf(names) + ' ' + (lo === hi ? lo : lo + '〜' + hi) + '回' + (hi - lo > 0 && !empty ? '（差 ' + (hi - lo) + '回）' : '');
+    },
     more: function (n, unit) { return '残り ' + n + (unit === 'week' ? ' 週' : ' 日') + 'を表示'; },
     less: '折りたたむ',
+    side: '横にスクロール',
     empty: function (n) { return '担当できる人がいなくて空いた枠: ' + n + ' か所（表では「—」）。'; },
     skipped: function (h) { return '祝日で除いた日: ' + h.map(function (x) { return x.label + ' ' + x.name; }).join('、'); },
     unitState: function (s) {
