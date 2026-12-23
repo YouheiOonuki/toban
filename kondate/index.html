@@ -90,7 +90,7 @@
 
     <div class="opts">
       <details class="card opt" id="opt-rule">
-        <summary>決まりごと: <span class="opt-state"></span></summary>
+        <summary>献立の条件: <span class="opt-state"></span></summary>
         <label class="check"><input type="checkbox" id="no-same-kind" checked> 同じ種類（肉・魚など）を 2 日続けない（なるべく）</label>
         <fieldset class="field kd-days">
           <legend>作らない曜日（外食・休みなど）</legend>
@@ -120,7 +120,7 @@
       <div class="btn-row">
         <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
         <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="toban_kondate">保存した内容をすべて消す（初期状態に戻す）</button>
+        <button type="button" class="btn" data-reset-storage="toban_kondate">保存したデータをすべて削除（初期状態に戻す）</button>
       </div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
       <p id="backup-msg" class="small" aria-live="polite"></p>
@@ -134,7 +134,7 @@
       <h3>使い方の要点</h3>
       <ul>
       <li>家の定番料理を 1 行に 1 品入れます。「ハンバーグ,肉」のように種類も書けます。</li>
-      <li>はじめの日と期間（1〜5 週間）を選びます。外食の曜日や「金: カレー」のような決まった日は、「決まりごと」に入れます。</li>
+      <li>はじめの日と期間（1〜5 週間）を選びます。外食の曜日や「金: カレー」のような決まった日は、「献立の条件」に入れます。</li>
       <li>「印刷する」で A4 横に印刷します。気に入らなければ「くじを引き直す」を押します。</li>
       </ul>
       <h3>しくみ</h3>
