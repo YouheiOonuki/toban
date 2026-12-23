@@ -239,7 +239,7 @@ table.roster tbody th { text-align: left; }
 .p-credit { font-size: 8pt; line-height: 1.3; color: #555; text-align: right; margin-top: 2mm; break-before: avoid; }
 /* 当番表の画面（v3）の見本 */
 .v3-paper .p-title { font-weight: 700; line-height: 1.4; }
-@media (max-width: 799.98px) { .v3-paper .p-table tbody th { white-space: normal; } }
+@media (min-width: 961px) { .v3-paper wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
 .v3-make .two { align-items: end; }
 .v3-make .check { display: flex; margin-bottom: 0; }
 .v3-make .days .check + .check { margin-top: 0; }
