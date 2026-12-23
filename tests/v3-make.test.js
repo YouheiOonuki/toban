@@ -63,14 +63,13 @@ test('pageCount: 行の途中で切らず次の紙へ。次の紙では表の頭
 let hasPw = true;
 try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 // 本物の画面: NODE_PATH=<playwright を入れた node_modules> node --test tests/v3-make.test.js
-test('打つ間・設定を選ぶ間に、触っている欄が動かない（ブラウザの位置の直しを切って見る）', { skip: !hasPw && 'playwright が無い' }, async () => {
+test('打つ間・設定を選ぶ間に、触っている欄が動かない', { skip: !hasPw && 'playwright が無い' }, async () => {
   const b = await require('playwright').chromium.launch();
   try {
     for (const [width, height] of [[320, 568], [390, 664], [390, 844], [1280, 800]]) {
       const p = await b.newPage({ viewport: { width, height } });
       await p.route(/^https?:/, (r) => r.abort());
       await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
-      await p.addStyleTag({ content: '* { overflow-anchor: none !important }' });
       const top = (s) => p.evaluate((q) => document.querySelector(q).getBoundingClientRect().top, s);
       // 字を入れる時にブラウザがカーソルを見える所へ出す動きは数えない（値を直に入れ、ページの伸び縮みだけを見る）
       const put = (s, v) => p.evaluate(([q, t]) => { const e = document.querySelector(q); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, [s, v]);
@@ -102,7 +101,6 @@ test('グループ分け: 名簿と数を替えても、くじを引き直して
       const p = await b.newPage({ viewport: { width, height } });
       await p.route(/^https?:/, (r) => r.abort());
       await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', f, 'index.html')).href);
-      await p.addStyleTag({ content: '* { overflow-anchor: none !important }' });
       const still = async (see, act, name) => {
         await p.locator(see).scrollIntoViewIfNeeded();
         await p.focus(see);
@@ -130,7 +128,6 @@ test('献立: 幅 320・390 で 7 日ぶんが画面の中。料理・期間・�
       const p = await b.newPage({ viewport: { width, height } });
       await p.route(/^https?:/, (r) => r.abort());
       await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', 'kondate/index.html')).href);
-      await p.addStyleTag({ content: '* { overflow-anchor: none !important }' });
       const out = await p.evaluate(() => { const box = document.getElementById('paper').getBoundingClientRect(); return [...document.querySelectorAll('#paper td, #paper td span')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > box.right || r.left < box.left); }).length; });
       assert.equal(out, 0, width + ': 見本からはみ出た物');
       const still = async (see, act, name) => {

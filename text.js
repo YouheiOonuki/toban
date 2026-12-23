@@ -38,9 +38,9 @@
       groupCount: function (g, P) {
         var m = 0, f = 0, s = 0;
         g.forEach(function (n) { var p = P[n]; if (!p) return; if (p.g === 'M') m++; if (p.g === 'F') f++; if (p.star) s++; });
-        var out = g.length + ' 人';
-        if (m || f) out += '（男 ' + m + '・女 ' + f + '）';
-        if (s) out += ' ★' + s;
+        var out = g.length + '人';
+        if (m || f) out += '（男' + m + '・女' + f + '）';
+        if (s) out += '★' + s;
         return out;
       },
       repeats: function (n) { return n ? '前回と同じ班になった 2 人: ' + n + ' 組（探した中でいちばん少ない数）' : '前回と同じ班だった 2 人は、別の班になりました。'; },

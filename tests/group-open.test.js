@@ -69,7 +69,7 @@ test('行の例: 男 12・女 12・★ 4 人を貼って 4 班 → 条件を開�
   p.$('n').value = '4';
   p.names(CLASS);
   for (let i = 0; i < 30; i++) {
-    assert.deepEqual(p.groups(), Array(4).fill('6 人（男 3・女 3） ★1'));
+    assert.deepEqual(p.groups(), Array(4).fill('6人（男3・女3）★1'));
     p.fire('reroll', 'click');
   }
   assert.equal(p.$('made').textContent, '4班。1班 6人');
@@ -81,7 +81,7 @@ test('行の例: 男 12・女 12・★ 4 人を貼って 4 班 → 条件を開�
 
 test('開いた時点: 例の印と 6 班（どれも 男 2・女 2・★1）。名簿の欄は空、読み上げ・使った数の合図・固定バー・当番表へのリンクは無し', () => {
   const p = open();
-  assert.deepEqual(p.groups(), Array(6).fill('4 人（男 2・女 2） ★1'));
+  assert.deepEqual(p.groups(), Array(6).fill('4人（男2・女2）★1'));
   assert.match(p.$('made').innerHTML, /^<span class="ex-tag">例<\/span>6班。1班 4人$/);
   assert.equal(p.$('names').value, '');
   assert.equal(p.$('people-info').textContent, '');

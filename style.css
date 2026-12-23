@@ -171,6 +171,7 @@ table.roster tbody th { text-align: left; }
 .group ol { list-style: none; }
 .group li .g { font-size: var(--fs-s); color: var(--muted); margin-left: var(--sp-1); }
 .group.bad { border: 3px solid var(--error); }
+@media (max-width: 399.98px) { .group { padding-inline: var(--sp-2); } }
 @media (min-width: 961px) { .groups.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* 開いた時点に見せる例の印 */
@@ -203,7 +204,7 @@ table.roster tbody th { text-align: left; }
 /* 出力を作る画面（v3）の見本 */
 .v3-paper .p-title { font-weight: 700; line-height: 1.4; }
 @media (min-width: 961px) { .v3-paper .p-table wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
-html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は make.js の hold が保つ */
+body:has(> .v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は make.js の hold が保つ */
 .v3-make .hint { margin-top: var(--sp-1); }
 .v3-make .v3-set .field { margin-bottom: var(--sp-3); }
 @media (max-width: 799.98px) {
@@ -250,7 +251,7 @@ html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置�
   .p-group { border: 1.5px solid #000; border-radius: 3mm; padding: 3mm 4mm; break-inside: avoid; }
   .p-group h2 { font-size: 15pt; margin: 0 0 1.5mm; border-bottom: 1px solid #000; }
   .p-group ol { list-style: none; margin: 0; padding: 0; font-size: 14pt; line-height: 1.55; }
-  .p-groups.small { color: #4c565f; }
+  .p-groups.small { color: #000; }
   .p-groups.small .p-group ol { font-size: 11pt; line-height: 1.4; }
   .p-groups.small .p-group h2 { font-size: 12pt; }
 }
