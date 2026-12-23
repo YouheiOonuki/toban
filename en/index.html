@@ -21,7 +21,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -45,133 +45,159 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
   <style>@media print { @page { size: auto; } }</style>
+  <!-- 面の 1 行と見本は group.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <div class="fixbar" id="fixbar" role="status" hidden>
-    <button type="button"><span id="fixbar-text"></span></button>
-  </div>
-
-  <header>
-    <p class="lang-switch"><a href="../group/" hreflang="ja" lang="ja">日本語</a></p>
-    <div class="app-header">
-      <h1>Random Group Generator</h1>
-      <p class="subtitle">Split a class list into groups with rules. Your list never leaves this browser.</p>
-    </div>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../en/">yorozu-craft</a>
+    <a class="v3-lang" href="../group/" lang="ja" hreflang="ja">日本語</a>
   </header>
 
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと印刷する（SCREEN.md 1.1「v3 の頁」）。例の間は無い -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b>Print</b></button>
+  </div>
 
-    <div id="shared-banner" class="notice" hidden>
-      <p id="shared-msg"></p>
-      <p class="btn-row">
-        <button type="button" id="shared-save" class="btn">Save on this device</button>
-        <a class="btn" href="./">Make my own groups</a>
-      </p>
+  <main class="v3-make">
+
+    <h1>Random Group Generator</h1>
+
+    <!-- 面: 班の数と 1 班の人数・条件を守れたか・主のボタン 1 つ -->
+    <section class="v3-out" id="result-card" tabindex="-1" aria-label="Groups">
+      <div class="v3-say2" id="result-main" aria-live="polite">
+        <p class="v3-made" id="made"></p>
+        <p class="v3-by" id="summary"></p>
+      </div>
+      <button type="button" id="print" class="btn-primary">Print</button>
+    </section>
+
+    <!-- 主な入力 -->
+    <div class="v3-set watch">
+      <div id="shared-banner" class="notice" hidden>
+        <p id="shared-msg"></p>
+        <p class="btn-row">
+          <button type="button" id="shared-save" class="btn">Save on this device</button>
+          <a class="btn" href="./">Make my own groups</a>
+        </p>
+      </div>
+      <fieldset>
+        <legend class="visually-hidden">Settings</legend>
+        <div class="field">
+          <div class="names-row"><label for="names">Names</label><p id="people-info" class="small" aria-live="polite"></p></div>
+          <textarea id="names" aria-describedby="names-how" rows="6" spellcheck="false" placeholder="Example:&#10;Adam, M&#10;Bella, F ★&#10;Carl, M&#10;…"></textarea>
+          <p class="hint" id="names-how">One name per line. Add ", M" or ", F" to balance gender. Add ★ to spread leaders. Enter just a number (e.g. 30) to use numbers instead of names.</p>
+        </div>
+        <div class="split">
+          <div class="field">
+            <label for="by">Split by</label>
+            <select id="by" class="wide">
+              <option value="count">Number of groups</option>
+              <option value="size">People per group</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="n">Number</label>
+            <input type="number" id="n" inputmode="numeric" min="1" max="300" value="6">
+          </div>
+        </div>
+      </fieldset>
     </div>
 
-    <fieldset class="card req watch">
-      <legend>Names and groups</legend>
-      <div class="field">
-        <label for="names">One name per line. Add ", M" or ", F" to balance gender. Add ★ to spread leaders. Enter just a number (e.g. 30) to use numbers instead of names.</label>
-        <textarea id="names" rows="6" spellcheck="false" placeholder="Example:&#10;Alex, M&#10;Blake, F ★&#10;Casey"></textarea>
+    <!-- 出来上がりの見本 -->
+    <section class="v3-sample" id="sample" aria-labelledby="h-sample">
+      <h2 class="visually-hidden" id="h-sample">Preview</h2>
+      <p class="btn-row"><button type="button" id="reroll" class="btn">Shuffle again</button> <span id="seed-label"></span></p>
+      <div class="v3-paper" id="paper">
+        <p class="p-title" id="paper-title"></p>
+        <div id="groups" class="groups"></div>
+        <p class="p-credit" id="paper-credit"></p>
       </div>
-      <div class="inline">
-        <div class="field">
-          <label for="by">Split by</label>
-          <select id="by">
-            <option value="count">Number of groups</option>
-            <option value="size">People per group</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="n">Number</label>
-          <input type="number" id="n" inputmode="numeric" min="1" max="300" value="6">
-        </div>
-      </div>
-      <p id="people-info" class="small" aria-live="polite"></p>
-    </fieldset>
-
-    <section class="card result-card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">Groups</h2>
-      <div class="btn-row" id="print-row">
-        <button type="button" id="print" class="btn btn-primary">Print</button>
-        <button type="button" id="reroll" class="btn">Shuffle again</button>
-      </div>
-      <div id="result-main" aria-live="polite">
-        <p class="result-sub" id="summary"></p>
+      <button type="button" class="btn v3-more" id="more" aria-expanded="false" aria-controls="paper" hidden></button>
+      <div aria-live="polite">
         <ul id="notes" class="notes"></ul>
       </div>
-      <div id="groups" class="groups"></div>
       <p class="btn-row"><button type="button" id="decide" class="btn">Use these groups (save to history)</button></p>
       <p id="decide-msg" class="small" aria-live="polite"></p>
-      <p class="small"><span id="seed-label"></span></p>
       <p id="next-step" hidden></p>
     </section>
 
-    <div class="opts watch">
-      <details class="card opt" id="opt-cond">
-        <summary>Conditions: <span class="opt-state"></span></summary>
-        <label class="check"><input type="checkbox" id="gender"> Balance gender (counts differ by 1 at most)</label>
-        <label class="check"><input type="checkbox" id="star"> Spread ★ people evenly (leaders, helpers)</label>
-        <div class="field">
-          <label for="apart">Keep apart (one set per line)</label>
-          <textarea id="apart" rows="3" spellcheck="false" placeholder="Example:&#10;Alex, Blake&#10;Casey, Drew, Emery"></textarea>
-          <p class="hint">Everyone on a line goes to a different group.</p>
-        </div>
-        <div class="field">
-          <label for="together">Keep together (one set per line)</label>
-          <textarea id="together" rows="2" spellcheck="false" placeholder="Example:&#10;Finley, Gray"></textarea>
-        </div>
-        <label class="check"><input type="checkbox" id="avoid-prev"> Avoid last time's groupmates</label>
-        <p id="prev-info" class="hint"></p>
-      </details>
+    <!-- 折りたたみの設定 -->
+    <div class="v3-fold">
+      <div class="opts v3-opts watch">
+        <details class="v3-opt" id="opt-cond">
+          <summary>Conditions <span class="opt-state"></span></summary>
+          <label class="check"><input type="checkbox" id="gender"> Balance gender (counts differ by 1 at most)</label>
+          <label class="check"><input type="checkbox" id="star"> Spread ★ people evenly (leaders, helpers)</label>
+          <div class="field">
+            <label for="apart">Keep apart (one set per line)</label>
+            <textarea id="apart" rows="3" spellcheck="false" placeholder="Example:&#10;Adam, Bella&#10;Carl, Diana, Ethan"></textarea>
+            <p class="hint">Everyone on a line goes to a different group.</p>
+          </div>
+          <div class="field">
+            <label for="together">Keep together (one set per line)</label>
+            <textarea id="together" rows="2" spellcheck="false" placeholder="Example:&#10;Fiona, George"></textarea>
+          </div>
+          <label class="check"><input type="checkbox" id="avoid-prev"> Avoid last time's groupmates</label>
+          <p id="prev-info" class="hint"></p>
+        </details>
 
-      <details class="card opt" id="opt-print">
-        <summary>Print: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="title">Title</label>
-          <input type="text" id="title" maxlength="40" placeholder="Example: Science lab groups">
-        </div>
-        <label class="check"><input type="checkbox" id="print-credit" checked> Add a small "Made at yorozu-craft.com/toban/print/" line</label>
-        <p class="hint">Uses your printer's paper size (A4 or Letter).</p>
-      </details>
+        <details class="v3-opt" id="opt-print">
+          <summary>Print <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="title">Title</label>
+            <input type="text" id="title" maxlength="40" placeholder="Example: Science lab groups">
+          </div>
+          <label class="check"><input type="checkbox" id="print-credit" checked> Add a small "Made at yorozu-craft.com/toban/print/" line</label>
+          <p class="hint">Uses your printer's paper size (A4 or Letter).</p>
+        </details>
+      </div>
     </div>
 
-    <details class="card opt" id="file-box">
-      <summary>History, sharing, backup</summary>
-      <h3>Past groups (newest first, up to 10)</h3>
-      <ol id="history" class="history"></ol>
-      <label class="check"><input type="checkbox" id="share-names"> Include names and title</label>
-      <p class="hint">Without names, people appear as list numbers (1, 2, 3…).</p>
-      <div class="btn-row">
-        <button type="button" id="share" class="btn">Copy share link</button>
-      </div>
-      <p id="share-msg" class="small" aria-live="polite"></p>
-      <input type="text" id="share-url" readonly hidden aria-label="Share link">
-      <p class="small">Your list, conditions, and history are stored only in this browser (localStorage, key <code>toban_group</code>) and are never sent anywhere.</p>
-      <div class="btn-row">
-        <button type="button" id="backup-export" class="btn">Save to file</button>
-        <button type="button" id="backup-import" class="btn">Load from file</button>
-        <button type="button" class="btn" data-reset-storage="toban_">Delete everything saved (reset)</button>
-      </div>
-      <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <p id="backup-msg" class="small" aria-live="polite"></p>
-    </details>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt" id="file-box">
+          <summary>History, sharing, backup</summary>
+          <h3>Past groups (newest first, up to 10)</h3>
+          <ol id="history" class="history"></ol>
+          <label class="check"><input type="checkbox" id="share-names"> Include names and title</label>
+          <p class="hint">Without names, people appear as list numbers (1, 2, 3…).</p>
+          <div class="btn-row">
+            <button type="button" id="share" class="btn">Copy share link</button>
+          </div>
+          <p id="share-msg" class="small" aria-live="polite"></p>
+          <input type="text" id="share-url" readonly hidden aria-label="Share link">
+          <p class="small">Your list, conditions, and history are stored only in this browser (localStorage, key <code>toban_group</code>) and are never sent anywhere.</p>
+          <div class="btn-row">
+            <button type="button" id="backup-export" class="btn">Save to file</button>
+            <button type="button" id="backup-import" class="btn">Load from file</button>
+            <button type="button" class="btn" data-reset-storage="toban_">Delete everything saved (reset)</button>
+          </div>
+          <input type="file" id="backup-file" accept=".json,application/json" hidden>
+          <p id="backup-msg" class="small" aria-live="polite"></p>
+        </details>
 
-    <details class="card content opt">
-      <summary>How the groups are made</summary>
-      <p>Groups are as even as possible: sizes differ by one person at most. With rules on, the tool shuffles and swaps people to meet every rule. If a rule cannot be met, it tells you which one.</p>
-      <p>The same draw number, list, and settings always give the same groups, so a shared link shows exactly what you saw.</p>
-      <p class="small"><a href="./guide.html">Guide and FAQ</a></p>
-      <p class="small"><a href="/post/?from=/toban/en/">Feedback box</a> (in Japanese; you can write in English). We read every message but do not reply.</p>
-    </details>
+        <details class="content v3-opt">
+          <summary>How the groups are made</summary>
+          <p>Groups are as even as possible: sizes differ by one person at most. With rules on, the tool shuffles and swaps people to meet every rule. If a rule cannot be met, it tells you which one.</p>
+          <p>The same draw number, list, and settings always give the same groups, so a shared link shows exactly what you saw.</p>
+          <p class="small"><a href="./guide.html">Guide and FAQ</a></p>
+          <p class="small"><a href="/post/?from=/toban/en/">Feedback box</a> (in Japanese; you can write in English). We read every message but do not reply.</p>
+        </details>
+      </div>
 
-    <p class="small translation-note">This is an English translation of the <a href="../group/" hreflang="ja">Japanese page</a>. If the two differ, the Japanese version prevails.</p>
+      <div class="v3-end">
+        <p><a href="./guide.html">Guide and FAQ</a></p>
+        <p class="small translation-note">This is an English translation of the <a href="../group/" hreflang="ja">Japanese page</a>. If the two differ, the Japanese version prevails.</p>
+      </div>
+    </div>
+
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="Footer">
       <ul>
         <li><a href="../../en/">yorozu-craft (English)</a></li>
@@ -189,7 +215,9 @@
   <script src="../used.js"></script>
   <script src="../text.js"></script>
   <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../calc.js"></script>
+  <script src="../make.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../group.js"></script>
   <!-- Cloudflare Web Analytics（Cookie を使わないアクセス解析） --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->

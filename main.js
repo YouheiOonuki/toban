@@ -79,15 +79,7 @@
 
   var last = null;   // いま出している表（印刷・共有に使う）
 
-  // 折りたたみの設定は、狭い幅では見本の下に在る。見本の行の数が替わっても、触っている欄が動かないようにする
-  // （Safari は自分で直さず、押した丸や四角に focus も移さないので、最後に触った物で測る）
-  var touched = null;
-  ['input', 'change', 'click'].forEach(function (t) { document.addEventListener(t, function (e) { touched = e.target; }, true); });
-  function compute() {
-    var a = touched && touched.isConnected && touched.closest('.v3-make') ? touched : null, y = a && a.getBoundingClientRect().top;
-    draw();
-    if (a && a.getClientRects().length) window.scrollBy(0, a.getBoundingClientRect().top - y);
-  }
+  var compute = window.Make.hold(draw);
   function draw() {
     var f = readForm();
     state = C.normalizeDuty(f);
@@ -167,9 +159,7 @@
   }
 
   function showMade(parts, none) {
-    var h = parts.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
-    if (el.made.innerHTML !== h) el.made.innerHTML = h;
-    el.made.setAttribute('data-len', none ? 't' : '');
+    window.Make.made(el.made, parts, none);
     el.print.disabled = none;
   }
   function renderNotes(notes) {
@@ -238,10 +228,7 @@
     el.more.textContent = whole ? T.less : T.more(rest, last.unit);
     el.more.setAttribute('aria-expanded', String(whole));
   }
-  function markWide() {
-    el.paper.classList.remove('is-wide');
-    el.paper.classList.toggle('is-wide', el.paper.scrollWidth > el.paper.clientWidth + 1);
-  }
+  function markWide() { window.Make.wide(el.paper); }
   window.addEventListener('resize', markWide);
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
   // 紙の枚数: 紙と同じ幅・同じ字で組んで、行の高さから数える

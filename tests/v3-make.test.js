@@ -16,6 +16,19 @@ test('面 → 主な入力 → 見本 → 折りたたみの設定 → そのほ
   assert.ok(html.indexOf('./skin-v3.css') > html.indexOf('./style.css'));
   assert.doesNotMatch(html, /app-header|app-main|app-footer/);
 });
+test('グループ分け（日本語・英語）も同じ順。主のボタンは 1 つで面の中', () => {
+  for (const f of ['group/index.html', 'en/index.html']) {
+    const h = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const at = ['<main class="v3-make">', '<h1>', 'class="v3-out"', 'id="made"', 'class="btn-primary"', 'class="v3-set', 'id="names"', 'id="by"', 'id="n"', 'class="v3-sample"', 'id="reroll"', 'id="paper"', 'class="v3-fold"', 'id="opt-cond"', 'class="v3-rest"', 'id="print-area"'].map((s) => h.indexOf(s));
+    assert.ok(at[0] > 0, f);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), f);
+    assert.equal(h.split('btn-primary').length - 1, 1);
+    assert.equal(h.match(/<h1>([^<]+)<\/h1>/)[1], h.match(/"name": "([^"]+)"/)[1]);
+    assert.doesNotMatch(h, /app-header|app-main|app-footer|class="fixbar|道具/);
+    assert.ok(h.indexOf('../make.js') < h.indexOf('../group.js'));
+  }
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./make.js'"));
+});
 test('面の 1 行: 枚数・人数か班の数・日数か週の数', () => {
   assert.equal(TEXT.duty.made(1, ['1班', '2班'], 21, 'day').join(''), 'A4 1枚。2班 × 21日');
   assert.equal(TEXT.duty.made(2, ['1班', 'たろう'], 4, 'week').join(''), 'A4 2枚。2人 × 4週');
@@ -64,6 +77,34 @@ test('打つ間・設定を選ぶ間に、触っている欄が動かない（�
       await p.evaluate(() => { document.getElementById('opt-unit').open = true; });
       await p.locator('input[value=week]').scrollIntoViewIfNeeded();
       await still('input[value=week]', () => p.check('input[value=week]'), '週ごとにする');
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+test('グループ分け: 名簿と数を替えても、くじを引き直しても、触っている物が動かない', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    for (const f of ['group', 'en']) for (const [width, height] of [[320, 568], [390, 844], [1280, 800]]) {
+      const p = await b.newPage({ viewport: { width, height } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', f, 'index.html')).href);
+      await p.addStyleTag({ content: '* { overflow-anchor: none !important }' });
+      const still = async (see, act, name) => {
+        await p.locator(see).scrollIntoViewIfNeeded();
+        await p.focus(see);
+        await p.waitForTimeout(50);
+        const top = () => p.evaluate((q) => document.querySelector(q).getBoundingClientRect().top, see), y = await top();
+        await act();
+        await p.waitForTimeout(350);
+        assert.ok(Math.abs(await top() - y) <= 1, `${f} ${width}x${height} ${name}: ${y} → ${await top()}`);
+      };
+      const put = (s, v) => p.evaluate(([q, t]) => { const e = document.querySelector(q); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, [s, v]);
+      await still('#names', () => put('#names', '120'), '120 人');
+      await still('#n', () => put('#n', '30'), '30 班');
+      await still('#n', () => put('#n', '3'), '3 班');
+      await still('#reroll', () => p.click('#reroll'), 'くじを引き直す');
+      await p.evaluate(() => { document.getElementById('opt-cond').open = true; });
+      await still('#apart', () => put('#apart', '1、2、3、4、5'), '別の班');
       await p.close();
     }
   } finally { await b.close(); }

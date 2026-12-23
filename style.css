@@ -202,17 +202,19 @@ table.roster tbody th { text-align: left; }
 .result-card h2 { margin-bottom: var(--sp-2); }
 .history { padding-left: 1.4rem; }
 
-/* 班の見本（面の中に面を入れない: 班は上の線で区切る。名簿の状態は notes の「！」でも伝わる） */
-.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
-.group { border-top: 1px solid var(--input-border); padding-top: var(--sp-2); }
-.group h3 { display: flex; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+/* 班の見本。紙（下の .p-groups）と同じ、枠で囲んだ班の並び。6 班までは 2 列、それより多ければ 3 列（狭い幅は 2 列のまま） */
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); }
+.group { border: 1.5px solid #000; border-radius: 10px; padding: var(--sp-2) var(--sp-3); }
+.group h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-2); flex-wrap: wrap; padding-bottom: var(--sp-1); border-bottom: 1px solid #000; margin-bottom: var(--sp-1); }
 .group h3 small { font-weight: 400; color: var(--muted); font-size: var(--fs-s); }
 .group ol { list-style: none; }
 .group li .g { font-size: var(--fs-s); color: var(--muted); margin-left: var(--sp-1); }
-.group.bad { border-top: 4px solid var(--error); }
+.group.bad { border: 3px solid var(--error); }
+@media (min-width: 961px) { .groups.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* 開いた時点に見せる例の印 */
 .ex-tag { display: inline-block; margin-right: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--error); border-radius: var(--radius); font-weight: 700; color: var(--error); }
+.v3-out .ex-tag { position: relative; top: -0.15em; border-color: #ffffff; color: #ffffff; font-size: 16px; line-height: 1.5; letter-spacing: 0; vertical-align: baseline; }
 
 /* 印刷するもの: 画面では出さない。印刷では、print-area を持つページ（当番表・班分け・献立の紙）だけ、これだけを出す（紙は白地に黒）。
    使い方などの print-area を持たないページは、本文がそのまま紙に出る（Q-444: 全ページで本文を隠して白紙になっていた） */
@@ -237,10 +239,10 @@ table.roster tbody th { text-align: left; }
 .p-table.p-counts td { min-width: 4em; }
 /* 作成元の 1 行だけが次の紙に落ちないように、前の表の最後の行と同じ紙に置く */
 .p-credit { font-size: 8pt; line-height: 1.3; color: #555; text-align: right; margin-top: 2mm; break-before: avoid; }
-/* 当番表の画面（v3）の見本 */
+/* 出力を作る画面（v3）の見本 */
 .v3-paper .p-title { font-weight: 700; line-height: 1.4; }
 @media (min-width: 961px) { .v3-paper wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
-html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は main.js の compute が保つ */
+html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は make.js の hold が保つ */
 .v3-make .hint { margin-top: var(--sp-1); }
 .v3-make .v3-set .field { margin-bottom: var(--sp-3); }
 @media (max-width: 799.98px) {
@@ -256,6 +258,21 @@ html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置�
 .v3-sample > .btn { margin-top: var(--sp-3); }
 .v3-sample > div > .notes { margin-top: var(--sp-3); }
 .v3-set > .notice { margin-bottom: var(--sp-4); background: none; padding-block: 0; }
+.v3-paper { --error: #ce0000; }
+.v3-paper.is-example { position: relative; }
+.v3-paper.is-example::before { content: '例'; position: absolute; right: 12px; top: 12px; border: 1px solid #c0392b; border-radius: 4px; padding: 0 8px; font-size: 15px; font-weight: 700; color: #c0392b; }
+.v3-paper.is-example:lang(en)::before { content: 'Example'; }
+/* グループ分けの入力: 名簿の名の右に人数、分け方と数を横に並べる */
+.names-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); }
+.names-row label { flex: none; }
+.names-row .small { margin-top: 0; text-align: right; }
+.v3-make .split { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0 var(--sp-3); }
+.v3-make .split input { height: 56px; font-size: 22px; font-weight: 700; text-align: right; }
+.v3-sample > .btn-row:first-of-type { align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: 0; margin-bottom: var(--sp-3); }
+#seed-label { font-size: 15px; color: var(--muted); }
+.v3-paper .groups + .p-credit { margin-top: var(--sp-3); }
+.v3-make .v3-end .small a { display: inline; }
+.v3-sample.is-empty > :not(div[aria-live]) { display: none; }
 
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
@@ -264,11 +281,13 @@ html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置�
   .print-area { display: block; }
   .is-example .sheet { position: relative; }
   .is-example .sheet::before { content: '例'; position: absolute; right: 0; top: 0; border: 0.4mm solid #c0392b; border-radius: 1mm; padding: 0.3mm 2mm; font-size: 12pt; font-weight: 700; line-height: 1.2; color: #c0392b; }
+  .is-example .sheet:lang(en)::before { content: 'Example'; }
   .p-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
   .p-groups.cols3 { grid-template-columns: 1fr 1fr 1fr; }
   .p-group { border: 1.5px solid #000; border-radius: 3mm; padding: 3mm 4mm; break-inside: avoid; }
   .p-group h2 { font-size: 15pt; margin: 0 0 1.5mm; border-bottom: 1px solid #000; }
   .p-group ol { list-style: none; margin: 0; padding: 0; font-size: 14pt; line-height: 1.55; }
+  .p-groups.small { color: #4c565f; }
   .p-groups.small .p-group ol { font-size: 11pt; line-height: 1.4; }
   .p-groups.small .p-group h2 { font-size: 12pt; }
 }

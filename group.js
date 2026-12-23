@@ -33,7 +33,8 @@
   var el = {
     names: $('names'), by: $('by'), n: $('n'), gender: $('gender'), star: $('star'),
     apart: $('apart'), together: $('together'), avoidPrev: $('avoid-prev'), title: $('title'), credit: $('print-credit'),
-    summary: $('summary'), notes: $('notes'), groups: $('groups'), seedLabel: $('seed-label'), printArea: $('print-area'),
+    made: $('made'), print: $('print'), summary: $('summary'), notes: $('notes'), sample: $('sample'), paper: $('paper'), paperTitle: $('paper-title'), paperCredit: $('paper-credit'), more: $('more'),
+    groups: $('groups'), seedLabel: $('seed-label'), printArea: $('print-area'),
     peopleInfo: $('people-info'), prevInfo: $('prev-info'), history: $('history'), nextStep: $('next-step'),
   };
 
@@ -61,19 +62,20 @@
     state = d;
   }
 
-  var bar = window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'print-row', jump: 'result-card', text: 'fixbar-text', onClick: function () { doPrint(); } });
+  var bar = window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'print', jump: 'result-card', text: 'fixbar-text', onClick: function () { doPrint(); } });
 
   function peopleNow() {
     if (state.numbers) return { people: C.numberPeople(state.count), notes: [] };
     return C.parsePeople(state.people);
   }
 
-  function compute() {
+  var compute = window.Make.hold(draw);
+  function draw() {
     state = C.normalizeGroup(readForm());
-    example = !!T.example && !sharedMode && C.isGroupEmpty(state);
+    example = !sharedMode && C.isGroupEmpty(state);
     var notes = [], bad = [];
     var pp = shared ? { people: shared.people || C.numberPeople(shared.count), notes: [] } : example ? C.parsePeople(T.example) : peopleNow();
-    if (T.example && !shared && (example || namesEdited)) {
+    if (!shared && (example || namesEdited)) {
       state = C.autoConds(state, pp.people);
       el.gender.checked = state.gender; el.star.checked = state.star;
     }
@@ -82,6 +84,7 @@
     $('result-main').setAttribute('aria-live', example ? 'off' : 'polite');
     $('decide').disabled = example;
     el.printArea.classList.toggle('is-example', example);
+    el.paper.classList.toggle('is-example', example);
     var people = pp.people, names = people.map(function (p) { return p.name; });
     pp.notes.forEach(function (n) { notes.push(T[n.code](n)); });
     var gc = { M: 0, F: 0, none: 0, star: 0 };
@@ -106,10 +109,12 @@
     });
     if (!people.length || !res.groups.length) {
       last = null;
-      el.summary.textContent = T.noPeople;
+      window.Make.made(el.made, [T.noPeople], true);
+      el.summary.textContent = '';
+      el.print.disabled = true;
       el.notes.innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
-      el.groups.innerHTML = ''; el.seedLabel.textContent = ''; el.printArea.innerHTML = '';
-      el.nextStep.hidden = true;
+      el.groups.innerHTML = ''; el.printArea.innerHTML = '';
+      el.sample.classList.add('is-empty');
       bar.set('');
       save();
       return;
@@ -120,20 +125,26 @@
     res.violations.forEach(function (v) { bad.push(T[v.code](v)); if (v.group) badGroups[v.group - 1] = 1; });
     if (res.violations.length && !res.pre.length) bad.push(T.notKept);
     var sizes = res.groups.map(function (g) { return g.length; });
-    el.summary.innerHTML = (example ? '<span class="ex-tag">' + esc(T.exampleTag) + '</span>' : '') + esc(T.groupsHead(sizes) + (!shared && !res.violations.length && (input.apart.length || input.together.length || input.gender || input.star) ? ' ' + T.allKept : ''));
+    var made = T.made(sizes);
+    window.Make.made(el.made, made, false, example ? '<span class="ex-tag">' + esc(T.exampleTag) + '</span>' : '');
+    el.summary.textContent = T.by({ one: res.groups.length < 2 && people.length > 1, bad: bad.length, kept: !shared && (input.apart.length || input.together.length || input.gender || input.star),
+      prev: input.prev && !shared, repeats: res.repeats, people: people.length, shared: !!shared });
+    el.print.disabled = false;
+    el.sample.classList.remove('is-empty');
     if (input.prev && !shared) notes.push(T.repeats(res.repeats));
     el.notes.innerHTML = bad.map(function (n) { return '<li class="bad">' + esc(n) + '</li>'; }).join('') + notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     var byName = {};
     people.forEach(function (p) { byName[p.name] = p; });
     last = { groups: res.groups, people: people, byName: byName };
     el.groups.innerHTML = res.groups.map(function (g, i) {
-      return '<section class="group' + (badGroups[i] ? ' bad' : '') + '"><h3>' + esc(T.groupName(i)) + ' <small>' + esc(T.groupCount(g, byName)) + '</small></h3><ol>' +
+      return '<section class="group' + (badGroups[i] ? ' bad' : '') + (res.groups.length > SHOW + 2 && i >= SHOW ? ' is-more' : '') + '"><h3>' + esc(T.groupName(i)) + ' <small>' + esc(T.groupCount(g, byName)) + '</small></h3><ol>' +
         g.map(function (n) {
           var p = byName[n] || {};
           var tag = (p.g === 'M' ? (LANG === 'en' ? 'M' : '男') : p.g === 'F' ? (LANG === 'en' ? 'F' : '女') : '') + (p.star ? '★' : '');
           return '<li>' + esc(n) + (tag ? '<span class="g">' + tag + '</span>' : '') + '</li>';
         }).join('') + '</ol></section>';
     }).join('');
+    cutPaper();
     el.seedLabel.textContent = T.seed(C.seedLabel(shared ? shared.seed : state.seed));
     if (el.nextStep) {
       el.nextStep.hidden = example;
@@ -141,7 +152,7 @@
       if (a) a.href = a.getAttribute('data-base') + '#han=' + res.groups.length;
     }
     buildPrint();
-    bar.set(example ? '' : T.barGroups(res.groups.length));
+    bar.set(example ? '' : made.join(''));
     save();
     if (!example) window.yzUsed?.();
   }
@@ -149,9 +160,24 @@
   function ownState() { return example ? C.autoConds(state, []) : state; }
   function save() { if (!sharedMode) store.set('group', ownState()); }
 
+  // 見本は、狭い幅では初めの 6 班まで（下の設定まで遠くならないように）。ボタンで全部出す
+  var SHOW = 6, whole = false;
+  function cutPaper() {
+    var n = last.groups.length, cut = n > SHOW + 2;
+    el.paper.classList.toggle('is-cut', cut && !whole);
+    el.groups.classList.toggle('cols3', n > 6);
+    el.more.hidden = !cut;
+    el.more.textContent = whole ? T.less : T.more(n - SHOW);
+    el.more.setAttribute('aria-expanded', String(whole));
+  }
+  el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
+
   function buildPrint() {
     if (!last) { el.printArea.innerHTML = ''; return; }
     var title = (shared && shared.title) || state.title || T.printTitle;
+    el.paperTitle.textContent = title;
+    el.paperCredit.textContent = T.credit;
+    el.paperCredit.hidden = !el.credit.checked;
     var maxLen = Math.max.apply(null, last.groups.map(function (g) { return g.length; }));
     var many = last.groups.length > 8 || maxLen > 8;
     var cls = 'p-groups' + (last.groups.length > 6 ? ' cols3' : '') + (many ? ' small' : '');
@@ -262,6 +288,7 @@
   }
   renderHistory();
   compute();
+  document.documentElement.classList.remove('js-loading');
   window.addEventListener('beforeprint', buildPrint);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
