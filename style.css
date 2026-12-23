@@ -1,6 +1,6 @@
 /* ===========================
    当番表・グループ分け — yorozu-common v2 の皮（B「静かな道具」、yorozu-plans DESIGN.md）に載せ替え（K192 段 3 の 2）
-   色・字・角・線は皮のトークン（--bg / --card / --text / --muted / --accent / --border / --error など）だけを使う。ここに書くのは配置とこの道具だけの部品（班の見本・固定バー）
+   色・字・角・線は皮のトークン（--bg / --card / --text / --muted / --accent / --border / --error など）だけを使う。ここに書くのは配置とこの道具だけの部品（紙と見本）
    ダークモードは端末の設定に自動で合わせる（prefers-color-scheme。手動切替は付けない）
    =========================== */
 /* yorozu-common:begin v2 — サイト共通の土台と皮。正本は youheioonuki.github.io の tools/common/v2/base.css と skin.css（yorozu-plans DESIGN.md）。
@@ -104,7 +104,6 @@ fieldset.plain { border: none; min-width: 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-4); }
 @media (max-width: 480px) { .two { grid-template-columns: 1fr; } }
 .hint { font-size: var(--fs-s); color: var(--muted); margin-bottom: var(--sp-2); }
-.center { text-align: center; }
 .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); cursor: pointer; }
 .check input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--accent); }
 .check + .check, .days + .check { margin-top: var(--sp-2); }   /* 縦に並んだチェックの間 8px（Q-469） */
@@ -113,11 +112,6 @@ fieldset.plain { border: none; min-width: 0; }
 .seg input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; }
 .days { display: flex; flex-wrap: wrap; gap: var(--sp-2); }   /* 折れた行の間も 8px（Q-469） */
 .days .check { min-width: 3rem; }
-.inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
-.inline .field { margin-bottom: var(--sp-3); }
-.inline select { max-width: 13rem; }
-.inline input[type="number"] { max-width: 7rem; }
-
 /* ボタン（主は .btn-primary、ほかは .btn。色と線は皮が持つ） */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); text-decoration: none; }
 .btn:disabled { opacity: 0.5; cursor: default; }
@@ -131,7 +125,7 @@ fieldset.plain { border: none; min-width: 0; }
 .faq dt::before { content: 'Q. '; }
 .faq dd { color: var(--muted); padding: var(--sp-1) 0 var(--sp-2) 1.2rem; border-bottom: 1px solid var(--border); }
 .small { font-size: var(--fs-s); color: var(--muted); margin-top: var(--sp-2); }
-.small a, .center a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.small a { display: inline-flex; align-items: center; min-height: var(--tap); }
 /* 使い方の「出典の URL」の折りたたみ。URL がそのままリンクの字なので、320 幅で折り返す（Q-728: 開いた時に +70 px あふれた） */
 #notes details a { overflow-wrap: anywhere; }
 
@@ -147,42 +141,9 @@ fieldset.plain { border: none; min-width: 0; }
 .footer-nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--sp-2) 1.1rem; margin-bottom: var(--sp-2); }   /* 折れた行の間 8px（Q-469） */
 .footer-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; }
 .footer-nav a:hover, .footer-nav a[aria-current="page"] { color: var(--accent); }
-.lang-switch { text-align: right; max-width: 680px; margin: var(--sp-1) auto 0; padding: 0 var(--sp-4); }
-.lang-switch a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
-/* ===========================
-   画面の骨組み（yorozu-plans の docs/SCREEN.md。README「ツールを追加するとき」25）
-   必須の入力（fieldset.req）→ 結果（.result-card）→ くわしく入れる（details.opt）、上端の固定バー
-   =========================== */
-fieldset.card { min-width: 0; }
-.req legend {
-  float: left; width: 100%;   /* legend を枠の上に載せず、h2 と同じ見た目で枠の中に置く */
-  font-size: var(--fs-l); font-weight: 800; line-height: var(--lh-tight);
-  margin-bottom: var(--sp-3);
-}
-.req legend + * { clear: both; }
-
-/* 結果: 主なボタン＋ 1 行＋表。内訳は details.rels（開閉の印は皮の ▶） */
-.result-card { scroll-margin-top: 56px; }   /* 固定バー（44px）で見出しが隠れないように */
-.result-sub { color: var(--muted); }
 details.rels { margin: var(--sp-2) 0; }
-
-/* くわしく入れる（1 グループ 1 つの details）。summary の .opt-state に今の状態を出す（screen.js の detailsSummary） */
-details.card.opt { padding: 0 var(--sp-4); margin-bottom: var(--sp-3); }
-details.card.opt[open] { padding-bottom: var(--sp-4); }
-details.card.opt[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: var(--sp-4); }
 .opt-state { color: var(--text); font-weight: 400; }
-
-/* 固定バー（SCREEN.md 0 章の 3・D59）: 上端に 1 行、高さ 44px。下端は AdSense のアンカー広告が使う。
-   中身は印刷ボタン。見出しの下に場所を取り、screen.js が is-off で消す・出す（レイアウトはずれず、見出しに重ならない） */
-.fixbar.is-off { visibility: hidden; }
-.fixbar { position: sticky; top: 0; z-index: 50; height: 44px; background: var(--card); }
-.fixbar button {
-  display: block; width: 100%; max-width: 680px; height: 44px; margin: 0 auto; padding: 0 var(--sp-4);
-  border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; color: var(--accent);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.fixbar button:focus-visible { outline-offset: -4px; }   /* 共通の輪を内側に（端で切れないように） */
 
 /* ===========================
    当番表・グループ分け
@@ -219,7 +180,7 @@ table.roster tbody th { text-align: left; }
 /* 印刷するもの: 画面では出さない。印刷では、print-area を持つページ（当番表・班分け・献立の紙）だけ、これだけを出す（紙は白地に黒）。
    使い方などの print-area を持たないページは、本文がそのまま紙に出る（Q-444: 全ページで本文を隠して白紙になっていた） */
 .print-area { display: none; }
-/* 紙の部品。画面の見本（.v3-paper）と、枚数を測る間（.is-measure。A4 の紙の余白の内の幅）も、紙と同じ値で組む */
+/* 紙の部品。画面の見本（.v3-paper）と、枚数を測る間（.is-measure。A4 の紙の余白の内の幅。横向きの紙は kondate.css）も、紙と同じ値で組む */
 .print-area :is(h1, h2) { font-weight: 800; }
 .print-area.is-measure { display: block; position: absolute; left: 0; top: 0; width: 186mm; visibility: hidden; }
 .sheet { color: #000; }
@@ -241,7 +202,7 @@ table.roster tbody th { text-align: left; }
 .p-credit { font-size: 8pt; line-height: 1.3; color: #555; text-align: right; margin-top: 2mm; break-before: avoid; }
 /* 出力を作る画面（v3）の見本 */
 .v3-paper .p-title { font-weight: 700; line-height: 1.4; }
-@media (min-width: 961px) { .v3-paper wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
+@media (min-width: 961px) { .v3-paper .p-table wbr { display: none; } }   /* 週の行の名を折るのは狭い見本だけ */
 html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置は make.js の hold が保つ */
 .v3-make .hint { margin-top: var(--sp-1); }
 .v3-make .v3-set .field { margin-bottom: var(--sp-3); }
@@ -262,12 +223,14 @@ html:has(.v3-make) { overflow-anchor: none; }   /* 触っている欄の位置�
 .v3-paper.is-example { position: relative; }
 .v3-paper.is-example::before { content: '例'; position: absolute; right: 12px; top: 12px; border: 1px solid #c0392b; border-radius: 4px; padding: 0 8px; font-size: 15px; font-weight: 700; color: #c0392b; }
 .v3-paper.is-example:lang(en)::before { content: 'Example'; }
-/* グループ分けの入力: 名簿の名の右に人数、分け方と数を横に並べる */
+/* 入力: 名簿・料理の名の右に数、下の 2 つの欄は横に並べる */
 .names-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); }
 .names-row label { flex: none; }
 .names-row .small { margin-top: 0; text-align: right; }
 .v3-make .split { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0 var(--sp-3); }
-.v3-make .split input { height: 56px; font-size: 22px; font-weight: 700; text-align: right; }
+.v3-make .split input { width: 100%; max-width: none; height: 56px; font-weight: 700; }
+.v3-make .split input[type="number"] { font-size: 22px; text-align: right; }
+@media (max-width: 374.98px) { .v3-make .split { grid-template-columns: minmax(0, 1fr) 6.2rem; } .v3-make .split :is(input, select) { padding-inline: 8px; } }
 .v3-sample > .btn-row:first-of-type { align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: 0; margin-bottom: var(--sp-3); }
 #seed-label { font-size: 15px; color: var(--muted); }
 .v3-paper .groups + .p-credit { margin-top: var(--sp-3); }

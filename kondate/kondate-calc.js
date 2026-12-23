@@ -140,6 +140,12 @@
     return n;
   }
 
+  /** 面の 1 行（間で折れる）と、添える 1 行。repeat は同じ料理が 2 回以上出るか、fixed は決まった日の数 */
+  function made(pages, days) { return ['A4 ' + pages + '枚。', days + '日分の献立']; }
+  function by(dishes, max, repeat, fixed) {
+    return dishes + '品・' + (repeat ? '同じ料理は ' + max + '回まで' : fixed ? '決まった日 ' + fixed + 'つ' : '同じ料理なし');
+  }
+
   /** 次の月曜（今日が月曜なら今日） */
   function nextMonday(today) {
     var d = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
@@ -164,7 +170,7 @@
     return s;
   }
 
-  var api = { LIMITS: LIMITS, WD: WD, SAMPLE: SAMPLE, parseDishes: parseDishes, parseFixed: parseFixed, makeMenu: makeMenu, sameKindRuns: sameKindRuns, nextMonday: nextMonday, normalize: normalize };
+  var api = { LIMITS: LIMITS, WD: WD, SAMPLE: SAMPLE, parseDishes: parseDishes, parseFixed: parseFixed, makeMenu: makeMenu, sameKindRuns: sameKindRuns, made: made, by: by, nextMonday: nextMonday, normalize: normalize };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Kondate = api;
 })(this);

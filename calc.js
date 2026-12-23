@@ -789,7 +789,7 @@
    * 紙の枚数。units は上から順の { top, bottom, head: 次の紙で繰り返す表の頭の高さ, join: 'next'（次と離さない）か 'prev'（前と離さない） }（px）
    * 途中で切らないまとまりごとに、紙の下の端を越えたら次の紙へ送る（style.css の break-inside・break-after・break-before と同じ決まり）
    */
-  var A4_INNER = (297 - 24) * 96 / 25.4;   // A4 縦、余白 12mm
+  var A4_INNER = (297 - 24) * 96 / 25.4, A4_WIDE_INNER = (210 - 20) * 96 / 25.4;   // A4 縦で余白 12mm、A4 横で余白 10mm
   function pageCount(units, H) {
     var groups = [];
     units.forEach(function (u, i) {
@@ -894,7 +894,7 @@
     encodeDutyShare: encodeDutyShare, decodeDutyShare: decodeDutyShare,
     normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, autoConds: autoConds, isGroupEmpty: isGroupEmpty, addHistory: addHistory,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
-    esc: esc, pageCount: pageCount, A4_INNER: A4_INNER,
+    esc: esc, pageCount: pageCount, A4_INNER: A4_INNER, A4_WIDE_INNER: A4_WIDE_INNER,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

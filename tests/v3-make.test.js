@@ -29,6 +29,20 @@ test('グループ分け（日本語・英語）も同じ順。主のボタン�
   }
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./make.js'"));
 });
+test('献立も同じ順。主のボタンは 1 つで面の中。面の 1 行と 2 行目', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'kondate/index.html'), 'utf8'), K = require('../kondate/kondate-calc.js');
+  const at = ['<main class="v3-make">', '<h1>', 'class="v3-out"', 'id="made"', 'class="btn-primary"', 'class="v3-set"', 'id="dishes"', 'id="start"', 'id="weeks"', 'class="v3-sample"', 'id="reroll"', 'id="paper"', 'class="v3-fold"', 'id="opt-rule"', 'class="v3-rest"', 'id="print-area"'].map((s) => h.indexOf(s));
+  assert.ok(at[0] > 0);
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  assert.equal(h.split('btn-primary').length - 1, 1);
+  assert.equal(h.match(/<h1>([^<]+)<\/h1>/)[1], h.match(/"name": "([^"]+)"/)[1]);
+  assert.doesNotMatch(h, /app-header|app-main|app-footer|class="fixbar|道具(?!の説明)/);
+  assert.equal(K.made(1, 14).join(''), 'A4 1枚。14日分の献立');
+  assert.equal(K.by(12, 2, true, 0), '12品・同じ料理は 2回まで');
+  assert.equal(K.by(40, 1, false, 0), '40品・同じ料理なし');
+  assert.equal(K.by(40, 1, false, 2), '40品・決まった日 2つ');
+  assert.ok(Math.abs(C.A4_WIDE_INNER - 718.1) < 0.1);
+});
 test('面の 1 行: 枚数・人数か班の数・日数か週の数', () => {
   assert.equal(TEXT.duty.made(1, ['1班', '2班'], 21, 'day').join(''), 'A4 1枚。2班 × 21日');
   assert.equal(TEXT.duty.made(2, ['1班', 'たろう'], 4, 'week').join(''), 'A4 2枚。2人 × 4週');
@@ -105,6 +119,39 @@ test('グループ分け: 名簿と数を替えても、くじを引き直して
       await still('#reroll', () => p.click('#reroll'), 'くじを引き直す');
       await p.evaluate(() => { document.getElementById('opt-cond').open = true; });
       await still('#apart', () => put('#apart', '1、2、3、4、5'), '別の班');
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+test('献立: 幅 320・390 で 7 日ぶんが画面の中。料理・期間・設定を替えても、触っている物が動かない', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    for (const [width, height] of [[320, 568], [390, 844], [1280, 800]]) {
+      const p = await b.newPage({ viewport: { width, height } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', 'kondate/index.html')).href);
+      await p.addStyleTag({ content: '* { overflow-anchor: none !important }' });
+      const out = await p.evaluate(() => { const box = document.getElementById('paper').getBoundingClientRect(); return [...document.querySelectorAll('#paper td, #paper td span')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > box.right || r.left < box.left); }).length; });
+      assert.equal(out, 0, width + ': 見本からはみ出た物');
+      const still = async (see, act, name) => {
+        await p.locator(see).first().scrollIntoViewIfNeeded();
+        await p.locator(see).first().focus();
+        await p.waitForTimeout(50);
+        const top = () => p.evaluate((q) => document.querySelector(q).getBoundingClientRect().top, see), y = await top();
+        await act();
+        await p.waitForTimeout(80);
+        assert.ok(Math.abs(await top() - y) <= 1, `${width}x${height} ${name}: ${y} → ${await top()}`);
+      };
+      const put = (s, v, t = 'input') => p.evaluate(([q, x, y]) => { const e = document.querySelector(q); e.value = x; e.dispatchEvent(new Event(y, { bubbles: true })); }, [s, v, t]);
+      await still('#dishes', () => put('#dishes', 'カレー,肉\n鮭,魚'), '2 品');
+      await still('#dishes', () => put('#dishes', ''), '空');
+      await still('#dishes', () => put('#dishes', Array.from({ length: 40 }, (_, i) => '料理' + i + ',肉').join('\n')), '40 品');
+      await still('#weeks', () => put('#weeks', '5', 'change'), '5 週');
+      await still('#weeks', () => put('#weeks', '1', 'change'), '1 週');
+      await still('#reroll', () => p.click('#reroll'), 'くじを引き直す');
+      await p.evaluate(() => { document.getElementById('opt-rule').open = document.getElementById('opt-print').open = true; });
+      await still('#memo', () => p.click('#memo'), 'メモ');
+      await still('#fixed', () => put('#fixed', '金: カレー'), '決まった日');
       await p.close();
     }
   } finally { await b.close(); }

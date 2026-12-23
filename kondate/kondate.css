@@ -1,26 +1,40 @@
 /* 献立ローテーション表（kondate/）だけの見た目。色・字・余白は ../style.css（皮）のトークン */
-.kd-wrap { overflow-x: auto; margin: var(--sp-2) 0; }
-.kd-table { border-collapse: collapse; width: 100%; min-width: 34rem; table-layout: fixed; }
-.kd-table th, .kd-table td { border: 1px solid var(--border); padding: var(--sp-1); vertical-align: top; }
-.kd-table thead th { background: var(--bg-2); text-align: center; }
-.kd-table td.skip { color: var(--muted); background: var(--bg-2); }
-.kd-table td.fixed .kd-dish { text-decoration: underline; }
-.kd-date { display: block; font-size: var(--fs-s); color: var(--muted); }
-.kd-dish { display: block; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.kd-kind { display: block; font-size: var(--fs-s); color: var(--muted); }
 .kd-days { border: 0; padding: 0; margin: var(--sp-3) 0; }
 .kd-days legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .kd-day { display: inline-flex; margin-right: var(--sp-3); }
 
-@media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  .kd-ptable { table-layout: fixed; }
-  .kd-ptable th, .kd-ptable td { text-align: left; vertical-align: top; padding: 1.2mm 1.6mm; font-size: 11pt; }
-  .kd-ptable thead th { text-align: center; }
-  .kd-ptable .kd-date { font-size: 8.5pt; color: #333; }
-  .kd-ptable .kd-dish { font-size: 12pt; }
-  .kd-ptable .kd-kind { font-size: 8pt; color: #333; }
-  .kd-ptable td.skip { color: #555; }
-  .kd-ptable tr.kd-memo td { height: 12mm; }
-  .kd-memo-l { font-size: 7pt; color: #777; }
+/* 紙の表。枚数を測る間も同じ値で組む */
+.kd-ptable { table-layout: fixed; }
+.kd-ptable th, .kd-ptable td { text-align: left; vertical-align: top; padding: 1.2mm 1.6mm; font-size: 11pt; }
+.kd-ptable thead th { text-align: center; }
+.kd-ptable .kd-date { font-size: 8.5pt; color: #333; }
+.kd-ptable .kd-dish { font-size: 12pt; }
+.kd-ptable .kd-kind { font-size: 8pt; color: #333; }
+.kd-ptable td.skip { color: #555; }
+.kd-ptable tr.kd-memo td { height: 12mm; }
+.kd-memo-l { font-size: 7pt; color: #777; }
+.kd-date, .kd-dish, .kd-kind { display: block; }
+.kd-dish { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.print-area.is-measure { width: 277mm; }
+
+/* 画面の見本。幅 1100px 未満は 1 日 1 行に組む（7 日を横に並べると、料理の名が 1 行に入らない） */
+.kd-table { border-collapse: collapse; width: 100%; table-layout: fixed; line-height: 1.4; }
+.kd-table th, .kd-table td { border: 1px solid #000; padding: 6px 5px; text-align: left; vertical-align: top; }
+.kd-table thead th { background: #eee; text-align: center; }
+.kd-table :is(.kd-date, .kd-kind, .kd-memo-l), .kd-table td.skip { font-size: 15px; color: var(--muted); }
+.kd-table .kd-dish { font-size: 16px; }
+.kd-table td.fixed .kd-dish { text-decoration: underline; }
+.kd-table td.skip .kd-dish { font-weight: 400; }
+.kd-table tr.kd-memo td { height: 60px; }
+.kd-w { display: none; }
+@media (min-width: 1100px) { .v3-make .v3-paper:has(.kd-table) { padding-inline: 16px; } }
+@media (max-width: 1099.98px) {
+  .kd-table thead, .kd-table tr.kd-memo { display: none; }
+  .kd-table, .kd-table tbody, .kd-table tr:not(.kd-memo) { display: block; }
+  .kd-table tr + tr { margin-top: var(--sp-4); }
+  .kd-table td { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--sp-2); padding: 7px 10px; }
+  .kd-table td + td { border-top: 0; }
+  .kd-table .kd-w { display: inline; }
 }
+
+@media print { @page { size: A4 landscape; margin: 10mm; } }
