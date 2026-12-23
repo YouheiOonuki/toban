@@ -28,8 +28,8 @@
   var el = {
     people: $('people'), duties: $('duties'), start: $('start'), end: $('end'), unavail: $('unavail'),
     skipHol: $('skip-hol'), title: $('title'), printCounts: $('print-counts'), printCredit: $('print-credit'),
-    summary: $('summary'), notes: $('notes'), roster: $('roster'), counts: $('counts'), seedLabel: $('seed-label'),
-    printArea: $('print-area'), reroll: $('reroll'), holInfo: $('hol-info'), days: $('days'),
+    made: $('made'), print: $('print'), paper: $('paper'), more: $('more'), summary: $('summary'), notes: $('notes'), countsBox: $('d-counts'), counts: $('counts'), seedLabel: $('seed-label'),
+    printArea: $('print-area'), reroll: $('reroll'), rerollRow: $('reroll-row'), holInfo: $('hol-info'), days: $('days'),
   };
   DAY_ORDER.forEach(function (d) {
     var l = document.createElement('label');
@@ -65,8 +65,8 @@
     state = d;
   }
 
-  // 上端の固定バー（印刷物: 印刷ボタンの行が画面の外にあるときだけ、印刷ボタンを出す）
-  var bar = window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'print-row', jump: 'result-card', text: 'fixbar-text', onClick: function () { doPrint(); } });
+  // 上端の固定バー（面が画面の外にあるときだけ、出来上がる物の 1 行と印刷ボタンを出す）
+  var bar = window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'print', jump: 'result-card', text: 'fixbar-text', onClick: function () { doPrint(); } });
 
   function dateLabel(ymd) {
     var d = C.parseYmd(ymd);
@@ -114,12 +114,13 @@
     }
     if (headMsg || !rr.rows.length) {
       last = null;
-      el.summary.textContent = headMsg || T.noRows;
+      showMade([headMsg || T.noRows], true);
+      el.summary.textContent = '';
       renderNotes(notes);
-      el.roster.innerHTML = ''; el.counts.innerHTML = ''; el.seedLabel.textContent = '';
-      el.printArea.innerHTML = '';
+      el.counts.innerHTML = ''; el.seedLabel.textContent = '';
+      el.paper.hidden = el.countsBox.hidden = el.rerollRow.hidden = true;
+      buildPrint();
       bar.set('');
-      el.reroll.hidden = true;
       summaries();
       save();
       return;
@@ -136,23 +137,32 @@
     var counts = C.countTable(table, P, duties.length);
     var totals = counts.map(function (c) { return c.total; });
     var lo = Math.min.apply(null, totals), hi = Math.max.apply(null, totals);
-    el.summary.textContent = T.summary(rows.length, s.unit, P, lo, hi);
+    el.summary.textContent = T.summary(lo, hi, names);
     if (empty) notes.push(T.empty(empty));
     if (rr.skipped.length && s.skipHolidays) notes.push(T.skipped(rr.skipped.map(function (x) { return { label: dateLabel(x.date), name: x.name }; })));
     renderNotes(notes);
     var unit = fromShare ? shared.settings.unit : s.unit;
     last = { names: names, duties: duties, rows: rows, table: table, counts: counts, unit: unit, title: fromShare ? shared.settings.title : s.title };
-    el.roster.innerHTML = tableHtml(last);
     el.counts.innerHTML = countsHtml(last);
+    el.paper.hidden = false;
+    el.countsBox.hidden = el.printCounts.checked;   // 紙に入れない時だけ、紙の外に出す
     el.seedLabel.textContent = s.order === 'lottery' && !fromShare ? window.TEXT.ja.seed(C.seedLabel(state.seed)) : '';
-    el.reroll.hidden = fromShare || s.order !== 'lottery';
+    el.rerollRow.hidden = fromShare || s.order !== 'lottery';
     buildPrint();
-    bar.set(T.bar);
+    var made = T.made(pages(), names, rows.length, unit);
+    showMade(made, false);
+    bar.set(made.join(''));
     summaries();
     save();
     window.yzUsed?.();
   }
 
+  function showMade(parts, none) {
+    var h = parts.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+    if (el.made.innerHTML !== h) el.made.innerHTML = h;
+    el.made.setAttribute('data-len', none ? 't' : '');
+    el.print.disabled = none;
+  }
   function renderNotes(notes) {
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
   }
@@ -163,14 +173,16 @@
   }
   function save() { if (!sharedMode) store.set('duty', state); }
 
+  // 週の行の名（12/23（水）〜12/25（金））は、狭い見本では「〜」の後で折る（紙の HTML には足さない。字の間が変わるので）
+  function rowHead(row, unit) { return rowLabel(row, unit).split(/(?<=〜)/).map(function (t) { return '<span class="v3-nb">' + esc(t) + '</span>'; }).join('<wbr>'); }
   function tableHtml(L, forPrint) {
     var h = '<thead><tr><th scope="col">' + (L.unit === 'week' ? T.week : T.date) + '</th>' +
       L.duties.map(function (d) { return '<th scope="col">' + esc(d.name) + '</th>'; }).join('') + '</tr></thead><tbody>';
     L.rows.forEach(function (row, ri) {
-      h += '<tr><th scope="row">' + esc(rowLabel(row, L.unit)) + '</th>' + L.table[ri].map(function (c, di) {
+      h += '<tr><th scope="row">' + (forPrint ? esc(rowLabel(row, L.unit)) : rowHead(row, L.unit)) + '</th>' + L.table[ri].map(function (c, di) {
         var names = c.map(function (p) { return L.names[p]; });
         while (names.length < L.duties[di].k) names.push('—');
-        return '<td>' + names.map(esc).join(forPrint ? '・' : '<br>') + '</td>';
+        return '<td>' + names.map(esc).join('・') + '</td>';
       }).join('') + '</tr>';
     });
     return h + '</tbody>';
@@ -185,17 +197,51 @@
     });
     return h + '</tbody>';
   }
+  // 紙の中身。画面の見本では、題を見出しにしない（画面の h1 は 1 つ）
+  function sheetInner(L, tag) {
+    var period = L.rows.length ? rowLabel(L.rows[0], 'day') + '〜' + dateLabel(L.rows[L.rows.length - 1].to) : '';
+    var h = '<' + tag[0] + ' class="p-title">' + esc(L.title || T.printTitle) + '</' + tag[0] + '><p class="p-sub">' + esc(period) + '</p>' +
+      '<table class="p-table">' + tableHtml(L, tag[0] === 'h1') + '</table>';
+    if (el.printCounts.checked) h += '<' + tag[1] + ' class="p-h2">' + T.counts + '</' + tag[1] + '><table class="p-table p-counts">' + countsHtml(L) + '</table>';
+    if (el.printCredit.checked) h += '<p class="p-credit">' + esc(T.credit) + '</p>';
+    return h;
+  }
   function buildPrint() {
-    if (!last) { el.printArea.innerHTML = ''; return; }
-    var title = last.title || T.printTitle;
-    var period = last.rows.length ? rowLabel(last.rows[0], 'day') + '〜' + dateLabel(last.rows[last.rows.length - 1].to) : '';
+    if (!last) { el.printArea.innerHTML = ''; el.paper.innerHTML = ''; el.more.hidden = true; return; }
     // 1 枚に収まりやすいように、行が多いときは字と余白を小さく（回数の表も数える）
     var dense = last.rows.length + (el.printCounts.checked ? last.names.length + 3 : 0) > 26 ? ' dense' : '';
-    var h = '<div class="sheet duty-sheet' + dense + '"><h1 class="p-title">' + esc(title) + '</h1><p class="p-sub">' + esc(period) + '</p>' +
-      '<table class="p-table">' + tableHtml(last, true) + '</table>';
-    if (el.printCounts.checked) h += '<h2 class="p-h2">' + T.counts + '</h2><table class="p-table p-counts">' + countsHtml(last) + '</table>';
-    if (el.printCredit.checked) h += '<p class="p-credit">' + esc(T.credit) + '</p>';
-    el.printArea.innerHTML = h + '</div>';
+    el.printArea.innerHTML = '<div class="sheet duty-sheet' + dense + '">' + sheetInner(last, ['h1', 'h2']) + '</div>';
+    el.paper.innerHTML = sheetInner(last, ['p', 'h3']);
+    cutPaper();
+  }
+  // 見本は、狭い幅では初めの 10 行まで（下の設定まで遠くならないように）。ボタンで全部出す
+  var SHOW = 10, whole = false;
+  function cutPaper() {
+    var rest = last.rows.length - SHOW;
+    if (rest > 2) {
+      var first = el.paper.querySelector('.p-table');
+      Array.prototype.slice.call(first.tBodies[0].rows, SHOW).forEach(function (r) { r.classList.add('is-more'); });
+      for (var x = first.nextElementSibling; x; x = x.nextElementSibling) x.classList.add('is-more');
+    }
+    el.paper.classList.toggle('is-cut', rest > 2 && !whole);
+    el.more.hidden = rest <= 2;
+    el.more.textContent = whole ? T.less : T.more(rest, last.unit);
+    el.more.setAttribute('aria-expanded', String(whole));
+  }
+  el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
+  // 紙の枚数: 紙と同じ幅・同じ字で組んで、行の高さから数える
+  function pages() {
+    var a = el.printArea, sheet = a.firstElementChild;
+    a.classList.add('is-measure');
+    var top = sheet.getBoundingClientRect().top, units = [];
+    var box = function (e, head) { var r = e.getBoundingClientRect(); return { top: r.top - top, bottom: r.bottom - top, head: head || 0 }; };
+    Array.prototype.forEach.call(sheet.children, function (e) {
+      if (e.tagName !== 'TABLE') { units.push(Object.assign(box(e), { join: e.className === 'p-credit' ? 'prev' : 'next' })); return; }
+      units.push(Object.assign(box(e.tHead), { join: 'next' }));
+      Array.prototype.forEach.call(e.tBodies[0].rows, function (r) { units.push(box(r, e.tHead.offsetHeight)); });
+    });
+    a.classList.remove('is-measure');
+    return C.pageCount(units, C.A4_INNER);
   }
   function doPrint() { buildPrint(); window.print(); }
 
@@ -303,6 +349,7 @@
     }
   }
   compute();
+  document.documentElement.classList.remove('js-loading');
 
   // 印刷の直前に、いまの表で作り直す（ブラウザのメニューから印刷したときも）
   window.addEventListener('beforeprint', buildPrint);

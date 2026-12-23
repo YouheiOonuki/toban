@@ -785,6 +785,25 @@
       counts: o.counts === undefined ? true : !!o.counts,
     };
   }
+  /**
+   * 紙の枚数。units は上から順の { top, bottom, head: 次の紙で繰り返す表の頭の高さ, join: 'next'（次と離さない）か 'prev'（前と離さない） }（px）
+   * 途中で切らないまとまりごとに、紙の下の端を越えたら次の紙へ送る（style.css の break-inside・break-after・break-before と同じ決まり）
+   */
+  var A4_INNER = (297 - 24) * 96 / 25.4;   // A4 縦、余白 12mm
+  function pageCount(units, H) {
+    var groups = [];
+    units.forEach(function (u, i) {
+      var g = groups[groups.length - 1], before = units[i - 1];
+      if (g && (u.join === 'prev' || (before && before.join === 'next'))) g.bottom = u.bottom;
+      else groups.push({ top: u.top, bottom: u.bottom, head: u.head });
+    });
+    var n = 1, start = 0;
+    groups.forEach(function (g) {
+      if (g.bottom - start > H + 0.5 && g.top > start) { n++; start = g.top - g.head; }
+    });
+    return n;
+  }
+
   // 保存が空（無い・人も当番も空）で開いたときの入力。班と当番が入った状態で開き、表を出す（Q-339。先例は sekigae の Q-307）。
   // 1班〜6班は「この班で当番表を作る」（#han=6）と同じ書き方。保存に人か当番があれば、保存のまま返す（入れた値を上書きしない）
   var FIRST_DUTY = { people: '1班\n2班\n3班\n4班\n5班\n6班', duties: '日直\n給食 2' };
@@ -875,7 +894,7 @@
     encodeDutyShare: encodeDutyShare, decodeDutyShare: decodeDutyShare,
     normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, autoConds: autoConds, isGroupEmpty: isGroupEmpty, addHistory: addHistory,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
-    esc: esc,
+    esc: esc, pageCount: pageCount, A4_INNER: A4_INNER,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
