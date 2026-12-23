@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -42,125 +42,150 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./skin-v3.css">
+  <!-- 面の 1 行と見本は main.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <header class="app-header">
-    <h1>当番表を作る</h1>
-    <p class="subtitle">人と当番を入れると、回数のそろう当番表ができます。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
+    <a class="v3-lang" href="./en/" lang="en" hreflang="en">English</a>
   </header>
 
-  <!-- 固定バー（SCREEN.md 1.2・D59）: 見出しの下に場所を取り、印刷ボタンが画面の外にあるときだけ screen.js が出す。下へ送ると上端に貼り付く -->
-  <div class="fixbar fixbar-inflow is-off" id="fixbar" role="status">
-    <button type="button"><span id="fixbar-text"></span></button>
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと印刷する（SCREEN.md 1.1「v3 の頁」）。読み込み時は無い（CLS を出さない） -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b>印刷する</b></button>
   </div>
 
-  <main class="app-main">
+  <main class="v3-make">
 
-    <div id="shared-banner" class="notice" hidden>
-      <p id="shared-msg"></p>
-      <p class="btn-row">
-        <button type="button" id="shared-save" class="btn">この端末に保存する</button>
-        <a class="btn" href="./">自分の当番表を作る</a>
-      </p>
+    <h1>当番表を作る</h1>
+
+    <!-- 面: 出来上がる物の 1 行・1 人の回数・主のボタン 1 つ -->
+    <section class="v3-out" id="result-card" tabindex="-1" aria-label="当番表">
+      <div class="v3-say2" aria-live="polite">
+        <p class="v3-made" id="made"></p>
+        <p class="v3-by" id="summary"></p>
+      </div>
+      <button type="button" id="print" class="btn-primary">印刷する</button>
+    </section>
+
+    <!-- 主な入力 -->
+    <div class="v3-set">
+      <div id="shared-banner" class="notice" hidden>
+        <p id="shared-msg"></p>
+        <p class="btn-row">
+          <button type="button" id="shared-save" class="btn">この端末に保存する</button>
+          <a class="btn" href="./">自分の当番表を作る</a>
+        </p>
+      </div>
+      <form id="form" autocomplete="off" onsubmit="return false">
+        <fieldset>
+          <legend class="visually-hidden">設定</legend>
+          <div class="two">
+          <div class="field">
+            <label for="people">担当する人</label>
+            <textarea id="people" aria-describedby="people-how" rows="6" spellcheck="false" placeholder="例：&#10;青木&#10;井上&#10;上田"></textarea>
+            <p class="hint" id="people-how">1 行に 1 人。班でも</p>
+          </div>
+          <div class="field">
+            <label for="duties">当番の種類</label>
+            <textarea id="duties" aria-describedby="duties-how" rows="6" spellcheck="false" placeholder="例：&#10;日直&#10;給食 2"></textarea>
+            <p class="hint" id="duties-how">1 行に 1 つ。「給食 2」で 1 回 2 人</p>
+          </div>
+          </div>
+          <div class="v3-f">
+            <label for="start">はじめの日</label>
+            <span class="v3-v is-date"><input type="date" id="start"></span>
+          </div>
+        </fieldset>
+      </form>
     </div>
 
-    <form id="form" autocomplete="off" onsubmit="return false">
-      <!-- 必須の設定（印刷物は 4 項目まで） -->
-      <fieldset class="card req">
-        <legend>当番表</legend>
-        <div class="two">
-          <div class="field">
-            <label for="people">担当する人（1 行に 1 人。班でも）</label>
-            <textarea id="people" rows="6" spellcheck="false" placeholder="例：&#10;青木&#10;井上&#10;上田"></textarea>
-          </div>
-          <div class="field">
-            <label for="duties">当番の種類（1 行に 1 つ。「給食 2」で 1 回 2 人）</label>
-            <textarea id="duties" rows="6" spellcheck="false" placeholder="例：&#10;日直&#10;給食 2"></textarea>
-          </div>
-        </div>
-        <div class="field">
-          <label for="start">はじめの日</label>
-          <input type="date" id="start">
-        </div>
-      </fieldset>
-    </form>
-
-    <!-- 主なボタンと見本 -->
-    <section class="card result-card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">当番表</h2>
-      <div class="btn-row" id="print-row">
-        <button type="button" id="print" class="btn btn-primary">印刷する</button>
-        <button type="button" id="reroll" class="btn" hidden>くじを引き直す</button>
-      </div>
-      <div id="result-main" aria-live="polite">
-        <p class="result-sub" id="summary"></p>
+    <!-- 出来上がりの見本（紙と同じ中身） -->
+    <section class="v3-sample" id="sample" tabindex="-1" aria-labelledby="h-sample">
+      <h2 class="visually-hidden" id="h-sample">見本</h2>
+      <div class="v3-paper" id="paper"></div>
+      <button type="button" class="btn v3-more" id="more" aria-expanded="false" aria-controls="paper" hidden></button>
+      <div aria-live="polite">
         <ul id="notes" class="notes"></ul>
       </div>
-      <div class="table-scroll"><table id="roster" class="roster"></table></div>
+      <p class="btn-row" id="reroll-row" hidden><button type="button" id="reroll" class="btn">くじを引き直す</button> <span id="seed-label"></span></p>
       <details class="rels" id="d-counts">
         <summary>1 人ずつの回数</summary>
         <div class="table-scroll"><table id="counts" class="roster counts"></table></div>
       </details>
-      <p class="small"><span id="seed-label"></span> <a href="../print-help.html">スマホで印刷するには →</a></p>
     </section>
 
-    <div class="opts">
-      <!-- 終わりの日は既定（はじめの日から 1 か月）で足りるので、結果の後ろの折りたたみへ（ROADMAP 7.73 判断 2。入力欄 3） -->
-      <details class="card opt" id="opt-end">
-        <summary>終わりの日: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="end">終わりの日</label>
-          <input type="date" id="end">
-        </div>
-      </details>
-      <details class="card opt" id="opt-unit">
-        <summary>回し方: <span class="opt-state"></span></summary>
-        <div class="field">
-          <span class="label">区切り</span>
-          <div class="seg" role="radiogroup" aria-label="区切り">
-            <label><input type="radio" name="unit" value="day" checked> 日ごと</label>
-            <label><input type="radio" name="unit" value="week"> 週ごと（月曜はじまり）</label>
+    <!-- 折りたたみの設定 -->
+    <div class="v3-fold">
+      <div class="opts v3-opts">
+        <!-- 終わりの日は既定（はじめの日から 1 か月）で足りるので、結果の後ろの折りたたみへ（ROADMAP 7.73 判断 2。入力欄 3） -->
+        <details class="v3-opt" id="opt-end">
+          <summary>終わりの日 <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="end">終わりの日</label>
+            <input type="date" id="end">
           </div>
-        </div>
-        <fieldset class="field plain">
-          <legend class="label">当番の曜日</legend>
-          <div class="days" id="days"></div>
-          <label class="check"><input type="checkbox" id="skip-hol" checked> 祝日を除く</label>
-          <p class="hint" id="hol-info"></p>
-        </fieldset>
-        <div class="field">
-          <span class="label">順番</span>
-          <div class="seg" role="radiogroup" aria-label="順番">
-            <label><input type="radio" name="order" value="turn" checked> 名簿の順に回す</label>
-            <label><input type="radio" name="order" value="lottery"> くじ</label>
+        </details>
+        <details class="v3-opt" id="opt-unit">
+          <summary>回し方 <span class="opt-state"></span></summary>
+          <div class="field">
+            <span class="label">区切り</span>
+            <div class="seg" role="radiogroup" aria-label="区切り">
+              <label><input type="radio" name="unit" value="day" checked> 日ごと</label>
+              <label><input type="radio" name="unit" value="week"> 週ごと（月曜はじまり）</label>
+            </div>
           </div>
-          <p class="hint">どちらも回数をそろえ、なるべく続けて当番にしません。前回の続きにするときは、名簿の先頭を次の人に。</p>
-        </div>
-      </details>
+          <fieldset class="field plain">
+            <legend class="label">当番の曜日</legend>
+            <div class="days" id="days"></div>
+            <label class="check"><input type="checkbox" id="skip-hol" checked> 祝日を除く</label>
+            <p class="hint" id="hol-info"></p>
+          </fieldset>
+          <div class="field">
+            <span class="label">順番</span>
+            <div class="seg" role="radiogroup" aria-label="順番">
+              <label><input type="radio" name="order" value="turn" checked> 名簿の順に回す</label>
+              <label><input type="radio" name="order" value="lottery"> くじ</label>
+            </div>
+            <p class="hint">どちらも回数をそろえ、なるべく続けて当番にしません。前回の続きにするときは、名簿の先頭を次の人に。</p>
+          </div>
+        </details>
 
-      <details class="card opt" id="opt-unavail">
-        <summary>担当できない日: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="unavail">1 行に 1 人「名前: 日付や曜日」</label>
-          <textarea id="unavail" rows="3" spellcheck="false" placeholder="例：&#10;青木: 10/3, 10/17&#10;井上: 水"></textarea>
-          <p class="hint">その日は当番に入れません（週ごとなら、その週の当番の日がぜんぶのとき）。</p>
-        </div>
-      </details>
+        <details class="v3-opt" id="opt-unavail">
+          <summary>担当できない日 <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="unavail">1 行に 1 人「名前: 日付や曜日」</label>
+            <textarea id="unavail" rows="3" spellcheck="false" placeholder="例：&#10;青木: 10/3, 10/17&#10;井上: 水"></textarea>
+            <p class="hint">その日は当番に入れません（週ごとなら、その週の当番の日がぜんぶのとき）。</p>
+          </div>
+        </details>
 
-      <details class="card opt" id="opt-print">
-        <summary>印刷: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="title">見出し</label>
-          <input type="text" id="title" maxlength="40" placeholder="例：3年2組 掃除当番（10月）">
-        </div>
-        <label class="check"><input type="checkbox" id="print-counts" checked> 1 人ずつの回数の表も印刷する</label>
-        <label class="check"><input type="checkbox" id="print-credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
-        <p class="hint">A4 縦。行が多いときは 2 枚目に続きます。</p>
-      </details>
+        <details class="v3-opt" id="opt-print">
+          <summary>印刷 <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="title">見出し</label>
+            <input type="text" id="title" maxlength="40" placeholder="例：3年2組 掃除当番（10月）">
+          </div>
+          <label class="check"><input type="checkbox" id="print-counts" checked> 1 人ずつの回数の表も印刷する</label>
+          <label class="check"><input type="checkbox" id="print-credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
+          <p class="hint">A4 縦。行が多いときは 2 枚目に続きます。</p>
+        </details>
+      </div>
     </div>
 
-    <details class="card opt" id="file-box">
+    <div class="v3-rest">
+      <div class="v3-opts">
+    <details class="v3-opt" id="file-box">
       <summary>共有・保存・書き出し</summary>
       <label class="check"><input type="checkbox" id="share-names"> 名前と見出しも入れる</label>
       <p class="hint">入れないときは、名前の代わりに 1, 2, 3 … で出ます。</p>
@@ -180,7 +205,7 @@
     </details>
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt" id="about-tool">
+    <details class="about-tool v3-opt" id="about-tool">
       <summary>この道具について（使い方・しくみ・注意）</summary>
       <h3>できること</h3>
       <p>担当する人と当番の種類、期間を入れると、当番表を作って A4 縦に印刷できます。「給食 2」と書くと、1 回に 2 人の当番になります。</p>
@@ -198,12 +223,19 @@
     </details>
     <!-- /about-tool -->
 
-    <p class="small center"><a href="./group/">グループ分け（男女均等・同じ班にしない）</a>・<a href="./kondate/">献立ローテーション</a></p>
-    <p class="small center"><a href="./guide.html">使い方・回し方のしくみ・よくある質問</a></p>
+      </div>
+
+      <div class="v3-end">
+        <p><a href="../print-help.html">スマホで印刷するには</a></p>
+        <p><a href="./group/">グループ分け（男女均等・同じ班にしない）</a></p>
+        <p><a href="./kondate/">献立ローテーション</a></p>
+        <p><a href="./guide.html">使い方・回し方のしくみ・よくある質問</a></p>
+      </div>
+    </div>
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><!-- yorozu-foot:end -->
@@ -225,6 +257,7 @@
   <script src="./constants.js"></script>
   <script src="./text.js"></script>
   <script src="./screen.js"></script>
+  <script src="./screen-v3.js"></script>
   <script src="./calc.js"></script>
   <script src="./reset-storage.js"></script>
   <script src="./main.js"></script>

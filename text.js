@@ -149,6 +149,9 @@
   };
 
   // 当番表（日本語だけ）
+  // 担当が全部「〜班」なら班で数える
+  function unitOf(names) { return names.every(function (n) { return /班$/.test(n); }) ? '班' : '人'; }
+
   TEXT.duty = {
     tooManyDuties: function (n) { return '当番の種類は ' + n.max + ' までです。'; },
     notEnoughPeople: function (n) { return '1 回に要る人数（' + n.need + ' 人）が、担当する人（' + n.have + ' 人）より多いので、空きが出ます。'; },
@@ -162,12 +165,17 @@
     noDuties: '当番の種類を入れてください。',
     unknownNames: function (names) { return '担当できない日: 名簿に無い名前は使いません（' + list(names) + '）。'; },
     badTokens: function (t) { return '担当できない日: 読めなかったもの（' + list(t) + '）。「10/3」「水」の形で。'; },
-    summary: function (rows, unit, P, lo, hi) {
-      return rows + (unit === 'week' ? ' 週' : ' 日') + '分・' + P + ' 人。1 人 ' + (lo === hi ? lo : lo + '〜' + hi) + ' 回' + (hi - lo > 0 ? '（差 ' + (hi - lo) + ' 回）' : '');
+    made: function (pages, names, rows, unit) {   // 面の 1 行を 2 つに分けた物（間で折れる）
+      return ['A4 ' + pages + '枚。', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
     },
+    by: function (lo, hi, names, empty) {   // 面に添える 1 行。空きが在る時は空きを先に
+      return (empty ? '空き ' + empty + 'か所・' : '') + '1' + unitOf(names) + ' ' + (lo === hi ? lo : lo + '〜' + hi) + '回' + (hi - lo > 0 && !empty ? '（差 ' + (hi - lo) + '回）' : '');
+    },
+    more: function (n, unit) { return '残り ' + n + (unit === 'week' ? ' 週' : ' 日') + 'を表示'; },
+    less: '折りたたむ',
+    side: '横にスクロール',
     empty: function (n) { return '担当できる人がいなくて空いた枠: ' + n + ' か所（表では「—」）。'; },
     skipped: function (h) { return '祝日で除いた日: ' + h.map(function (x) { return x.label + ' ' + x.name; }).join('、'); },
-    bar: '当番表を印刷する',
     unitState: function (s) {
       var wd = '日月火水木金土';
       var days = s.days.length === 5 && s.days.join() === '1,2,3,4,5' ? '平日' : s.days.map(function (d) { return wd[d]; }).join('');

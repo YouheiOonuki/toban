@@ -203,7 +203,7 @@ test('当番表の画面: 終わりの日は結果の後ろの折りたたみに
   const fs = require('node:fs'), path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.indexOf('id="end"') > html.indexOf('id="result-card"'), '終わりの日が結果より上にある');
-  assert.match(html, /<details class="card opt" id="opt-end">[\s\S]*?id="end"[\s\S]*?<\/details>/);
+  assert.match(html, /<details class="v3-opt" id="opt-end">[\s\S]*?id="end"[\s\S]*?<\/details>/);
   assert.equal(C.monthEnd('2026-10-15'), '2026-11-14');
   assert.equal(TEXT.duty.endState('2026-11-14', true), 'はじめの日から 1 か月');
   assert.equal(TEXT.duty.endState('2026-11-30', false), '11/30 まで');
