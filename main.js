@@ -79,15 +79,7 @@
 
   var last = null;   // いま出している表（印刷・共有に使う）
 
-  // 折りたたみの設定は、狭い幅では見本の下に在る。見本の行の数が替わっても、触っている欄が動かないようにする
-  // （Safari は自分で直さず、押した丸や四角に focus も移さないので、最後に触った物で測る）
-  var touched = null;
-  ['input', 'change', 'click'].forEach(function (t) { document.addEventListener(t, function (e) { touched = e.target; }, true); });
-  function compute() {
-    var a = touched && touched.isConnected && touched.closest('.v3-make') ? touched : null, y = a && a.getBoundingClientRect().top;
-    draw();
-    if (a && a.getClientRects().length) window.scrollBy(0, a.getBoundingClientRect().top - y);
-  }
+  var compute = window.Make.hold(draw);
   function draw() {
     var f = readForm();
     state = C.normalizeDuty(f);
@@ -158,7 +150,7 @@
     el.seedLabel.textContent = s.order === 'lottery' && !fromShare ? window.TEXT.ja.seed(C.seedLabel(state.seed)) : '';
     el.rerollRow.hidden = fromShare || s.order !== 'lottery';
     buildPrint();
-    var made = T.made(pages(), names, rows.length, unit);
+    var made = T.made(window.Make.pages(el.printArea, C.A4_INNER), names, rows.length, unit);
     showMade(made, false);
     bar.set(made.join('') + (empty ? '　空き ' + empty : ''));
     summaries();
@@ -167,9 +159,7 @@
   }
 
   function showMade(parts, none) {
-    var h = parts.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
-    if (el.made.innerHTML !== h) el.made.innerHTML = h;
-    el.made.setAttribute('data-len', none ? 't' : '');
+    window.Make.made(el.made, parts, none);
     el.print.disabled = none;
   }
   function renderNotes(notes) {
@@ -238,26 +228,9 @@
     el.more.textContent = whole ? T.less : T.more(rest, last.unit);
     el.more.setAttribute('aria-expanded', String(whole));
   }
-  function markWide() {
-    el.paper.classList.remove('is-wide');
-    el.paper.classList.toggle('is-wide', el.paper.scrollWidth > el.paper.clientWidth + 1);
-  }
+  function markWide() { window.Make.wide(el.paper); }
   window.addEventListener('resize', markWide);
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
-  // 紙の枚数: 紙と同じ幅・同じ字で組んで、行の高さから数える
-  function pages() {
-    var a = el.printArea, sheet = a.firstElementChild;
-    a.classList.add('is-measure');
-    var top = sheet.getBoundingClientRect().top, units = [];
-    var box = function (e, head) { var r = e.getBoundingClientRect(); return { top: r.top - top, bottom: r.bottom - top, head: head || 0 }; };
-    Array.prototype.forEach.call(sheet.children, function (e) {
-      if (e.tagName !== 'TABLE') { units.push(Object.assign(box(e), { join: e.className === 'p-credit' ? 'prev' : 'next' })); return; }
-      units.push(Object.assign(box(e.tHead), { join: 'next' }));
-      Array.prototype.forEach.call(e.tBodies[0].rows, function (r) { units.push(box(r, e.tHead.offsetHeight)); });
-    });
-    a.classList.remove('is-measure');
-    return C.pageCount(units, C.A4_INNER);
-  }
   function doPrint() { buildPrint(); window.print(); }
 
   var timer = 0;

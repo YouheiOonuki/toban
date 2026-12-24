@@ -10,7 +10,7 @@
 
   var TEXT = {
     ja: {
-      // 名簿が空のとき、画面の班だけに出す例（架空の名簿。欄・保存・共有・書き出しに入れない）。例を持たない言語の画面は、例も条件の自動も無し
+      // 名簿が空のとき、画面の班だけに出す例（架空の名簿。欄・保存・共有・書き出しに入れない）。どの言語の画面も持つ
       example: '青木,男\n井上,女★\n上田,男\n江藤,女\n小川,男★\n加藤,女\n木村,男\n工藤,女★\n小林,男\n佐藤,女\n清水,男★\n鈴木,女\n高橋,男\n田中,女★\n中村,男\n西田,女\n野口,男★\n橋本,女\n林,男\n藤田,女\n松本,男\n村上,女\n山田,男\n吉田,女',
       exampleTag: '例',
       // --- 名簿・条件の読み取り ---
@@ -24,20 +24,25 @@
         return s;
       },
       // --- グループ分け ---
-      groupsHead: function (sizes) {
+      made: function (sizes) {   // 面の 1 行を分けた物（間で折れる）
         var lo = Math.min.apply(null, sizes), hi = Math.max.apply(null, sizes);
-        return sizes.length + ' 班（1 班 ' + (lo === hi ? lo : lo + '〜' + hi) + ' 人）';
+        return [sizes.length + '班・', '1班 ' + (lo === hi ? lo : lo + '〜' + hi) + '人'];
       },
+      by: function (o) {   // 面に添える 1 行。o = { one, bad, kept, prev: 前回と比べたか, repeats, people, shared }
+        return o.one ? '班が 1つだけです' : o.bad ? '守れなかった条件があります' : o.kept ? '条件はすべて守れています' :
+          o.prev ? (o.repeats ? '前回と同じ班の 2人が ' + o.repeats + '組' : '前回と同じ班の人はいません') : o.people + '人' + (o.shared ? '' : '・条件なし');
+      },
+      more: function (n) { return '残り ' + n + ' 班を表示'; },
+      less: '折りたたむ',
       groupName: function (i) { return (i + 1) + '班'; },
       groupCount: function (g, P) {
         var m = 0, f = 0, s = 0;
         g.forEach(function (n) { var p = P[n]; if (!p) return; if (p.g === 'M') m++; if (p.g === 'F') f++; if (p.star) s++; });
-        var out = g.length + ' 人';
-        if (m || f) out += '（男 ' + m + '・女 ' + f + '）';
-        if (s) out += ' ★' + s;
+        var out = g.length + '人';
+        if (m || f) out += '（男' + m + '・女' + f + '）';
+        if (s) out += '★' + s;
         return out;
       },
-      allKept: '条件はすべて守れています。',
       repeats: function (n) { return n ? '前回と同じ班になった 2 人: ' + n + ' 組（探した中でいちばん少ない数）' : '前回と同じ班だった 2 人は、別の班になりました。'; },
       noPeople: '名簿を入れると班ができます。',
       oneGroup: '班が 1 つだけになります。班の数か人数を見直してください。',
@@ -66,8 +71,9 @@
         if (c.avoidPrev) a.push('前回と同じ班だった人を、なるべく別の班に');
         return a.length ? a.join('・') : 'なし';
       },
-      barGroups: function (n) { return n + ' 班を印刷する'; },
       printTitle: '班分け',
+      printState: function (t) { return '見出し: ' + t; },
+      others: function (n) { return 'ほか ' + n + ' 件'; },
       credit: 'yorozu-craft.com/toban/print/ で作成',
       shared: function (seed, names) { return '共有された班分けです（くじ番号 ' + seed + '）。' + (names ? '' : '名前は入っていないので、名簿の番号で出しています。'); },
       shareDone: 'リンクをコピーしました。',
@@ -81,6 +87,8 @@
       readFail: 'ファイルを読み取れませんでした。',
     },
     en: {
+      example: 'Adam, M\nBella, F ★\nCarl, M\nDiana, F\nEthan, M ★\nFiona, F\nGeorge, M\nHannah, F ★\nIan, M\nJulia, F\nKevin, M ★\nLaura, F\nMartin, M\nNora, F ★\nOscar, M\nPaula, F\nRyan, M ★\nSofia, F\nThomas, M\nUma, F\nVictor, M\nWendy, F\nXavier, M\nZoe, F',
+      exampleTag: 'Example',
       dupNames: function (n) { return 'Duplicate names were numbered ②, ③ (' + list(n.names, ', ') + ').'; },
       tooManyLines: function (n) { return 'Up to ' + n.max + ' people. The last ' + n.cut + ' lines are ignored.'; },
       unknownNames: function (names) { return 'Not in the list, ignored: ' + list(names, ', '); },
@@ -90,10 +98,17 @@
         if (g.star) s += ', ★ ' + g.star;
         return s;
       },
-      groupsHead: function (sizes) {
+      made: function (sizes) {
         var lo = Math.min.apply(null, sizes), hi = Math.max.apply(null, sizes);
-        return sizes.length + ' groups of ' + (lo === hi ? lo : lo + '–' + hi) + '.';
+        return [sizes.length + (sizes.length === 1 ? ' group of ' : ' groups of ') + (lo === hi ? lo : lo + '–' + hi)];
       },
+      by: function (o) {
+        return o.one ? 'Only one group' : o.bad ? 'Some conditions are not met' : o.kept ? 'All conditions are met' :
+          o.prev ? (o.repeats ? o.repeats + (o.repeats === 1 ? ' pair' : ' pairs') + ' from last time' : 'No pairs from last time') :
+          o.people + (o.people === 1 ? ' person' : ' people') + (o.shared ? '' : ', no conditions');
+      },
+      more: function (n) { return 'Show ' + n + ' more groups'; },
+      less: 'Show less',
       groupName: function (i) { return 'Group ' + (i + 1); },
       groupCount: function (g, P) {
         var m = 0, f = 0, s = 0;
@@ -103,26 +118,25 @@
         if (s) out += ' ★' + s;
         return out;
       },
-      allKept: 'All conditions are met.',
       repeats: function (n) { return n ? 'Pairs from last time still together: ' + n + ' (the fewest found).' : 'Nobody is with a groupmate from last time.'; },
       noPeople: 'Paste your list to make groups.',
       oneGroup: 'This makes only one group. Change the number of groups or the group size.',
       togetherTooBig: function (n) { return 'The ' + n.size + ' people kept together (' + list(n.names, ', ') + ') are more than a group of ' + n.max + '.'; },
       apartTooMany: function (n) { return 'You asked to separate ' + n.names.length + ' people (' + list(n.names, ', ') + '), but there are only ' + n.groups + ' groups.'; },
-      apartAndTogether: function (n) { return n.a + ' and ' + n.b + ' are in both "keep apart" and "keep together".'; },
+      apartAndTogether: function (n) { return n.a + ' and ' + n.b + ' are in both “keep apart” and “keep together”.'; },
       apartBroken: function (n) { return n.a + ' and ' + n.b + ' are both in Group ' + n.group + ' (keep apart).'; },
       togetherBroken: function (n) { return list(n.names, ', ') + ' are in different groups (keep together).'; },
       balanceBroken: function (n) {
         var what = n.key === 'M' ? 'males' : n.key === 'F' ? 'females' : '★ people';
         return 'Could not even out the ' + what + ' (' + n.counts.join(', ') + ' per group).';
       },
-      sizeBroken: function (n) { return 'Group sizes are uneven (' + n.sizes.join(', ') + '). Check "keep together".'; },
+      sizeBroken: function (n) { return 'Group sizes are uneven (' + n.sizes.join(', ') + '). Check “keep together”.'; },
       notKept: 'Some conditions could not be met. Remove one or change the number of groups.',
       seed: function (s) { return 'Draw no. ' + s; },
-      decided: 'Saved. "Avoid last time\'s groupmates" will use it next time.',
+      decided: 'Saved. “Avoid last time\'s groupmates” will use it next time.',
       historyItem: function (h) { return h.at + ' (' + h.groups.length + ' groups)'; },
       historyNone: 'None yet.',
-      prevInfo: function (h) { return h ? 'Last: ' + h.at + ', ' + h.groups.length + ' groups' : 'Press "Use these groups" first.'; },
+      prevInfo: function (h) { return h ? 'Last: ' + h.at + ', ' + h.groups.length + ' groups' : 'Press “Use these groups” first.'; },
       condState: function (c) {
         var a = [];
         if (c.gender) a.push('gender');
@@ -132,15 +146,16 @@
         if (c.avoidPrev) a.push('avoid last');
         return a.length ? a.join(', ') : 'none';
       },
-      barGroups: function (n) { return 'Print ' + n + ' groups'; },
       printTitle: 'Groups',
+      printState: function (t) { return 'Title: ' + t; },
+      others: function (n) { return n + ' more'; },
       credit: 'Made at yorozu-craft.com/toban/print/',
       shared: function (seed, names) { return 'Shared groups (draw no. ' + seed + ').' + (names ? '' : ' Names are not included, so people are shown by list number.'); },
       shareDone: 'Link copied.',
       shareCopyFail: 'Could not copy. Copy the link from the box below.',
       shareConfirmNames: 'The link will include names. Anyone who gets the link can read them. Continue?',
       savedShared: 'Saved on this device.',
-      exported: 'File saved. To move to a new device, open this page there and choose "Load from file".',
+      exported: 'File saved. To move to a new device, open this page there and choose “Load from file”.',
       imported: 'Loaded from the file.',
       importConfirm: 'Replace your current list, conditions, and history with the file?',
       tooBig: 'The file is too large. Choose a file saved by this tool.',
@@ -166,7 +181,7 @@
     unknownNames: function (names) { return '担当できない日: 名簿に無い名前は使いません（' + list(names) + '）。'; },
     badTokens: function (t) { return '担当できない日: 読めなかったもの（' + list(t) + '）。「10/3」「水」の形で。'; },
     made: function (pages, names, rows, unit) {   // 面の 1 行を 2 つに分けた物（間で折れる）
-      return ['A4 ' + pages + '枚。', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
+      return ['A4 ' + pages + '枚・', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
     },
     by: function (lo, hi, names, empty) {   // 面に添える 1 行。空きが在る時は空きを先に
       return (empty ? '空き ' + empty + 'か所・' : '') + '1' + unitOf(names) + ' ' + (lo === hi ? lo : lo + '〜' + hi) + '回' + (hi - lo > 0 && !empty ? '（差 ' + (hi - lo) + '回）' : '');

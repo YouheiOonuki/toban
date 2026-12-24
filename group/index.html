@@ -21,7 +21,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -45,146 +45,176 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
+  <!-- 面の 1 行と見本は group.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <div class="fixbar" id="fixbar" role="status" hidden>
-    <button type="button"><span id="fixbar-text"></span></button>
-  </div>
-
-  <header>
-    <p class="lang-switch"><a href="../en/" hreflang="en" lang="en">English</a></p>
-    <div class="app-header">
-      <h1>グループ分け・班分け</h1>
-      <p class="subtitle">名簿を貼ると、条件つきのくじで班ができます。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="ツールの候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべてのツールを見る</a></p>
     </div>
+    <a class="v3-lang" href="../en/" lang="en" hreflang="en">English</a>
   </header>
 
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと印刷する（SCREEN.md 1.1「v3 の頁」）。例の間は無い -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b>印刷する</b></button>
+  </div>
 
-    <div id="shared-banner" class="notice" hidden>
-      <p id="shared-msg"></p>
-      <p class="btn-row">
-        <button type="button" id="shared-save" class="btn">この端末に保存する</button>
-        <a class="btn" href="./">自分の班分けを作る</a>
-      </p>
+  <main class="v3-make">
+
+    <h1>グループ分け・班分け</h1>
+
+    <!-- 面: 班の数と 1 班の人数・条件を守れたか・主のボタン 1 つ -->
+    <section class="v3-out" id="result-card" tabindex="-1" aria-label="班">
+      <div class="v3-say2" id="result-main" aria-live="polite">
+        <p class="v3-made" id="made"></p>
+        <p class="v3-by" id="summary"></p>
+      </div>
+      <button type="button" id="print" class="btn-primary">印刷する</button>
+    </section>
+
+    <!-- 主な入力 -->
+    <div class="v3-set watch">
+      <div id="shared-banner" class="notice" hidden>
+        <p id="shared-msg"></p>
+        <p class="btn-row">
+          <button type="button" id="shared-save" class="btn">この端末に保存する</button>
+          <a class="btn" href="./">自分の班分けを作る</a>
+        </p>
+      </div>
+      <fieldset>
+        <legend class="visually-hidden">設定</legend>
+        <div class="field">
+          <div class="names-row"><label for="names">名簿</label><p id="people-info" class="small" aria-live="polite"></p></div>
+          <textarea id="names" aria-describedby="names-how" rows="6" spellcheck="false" placeholder="例：&#10;青木,男&#10;井上,女★&#10;上田,男&#10;江藤,女&#10;…"></textarea>
+          <p class="hint" id="names-how">1 行に 1 人。「,男」「,女」「★」は各班に同じ数ずつ。名前の代わりに、30 のように人数だけでも入力できます</p>
+        </div>
+        <div class="split">
+          <div class="field">
+            <label for="by">分け方</label>
+            <select id="by" class="wide">
+              <option value="count">班の数</option>
+              <option value="size">1 班の人数</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="n">数</label>
+            <input type="number" id="n" inputmode="numeric" min="1" max="300" value="6">
+          </div>
+        </div>
+      </fieldset>
     </div>
 
-    <fieldset class="card req watch">
-      <legend>名簿と班の数</legend>
-      <div class="field">
-        <label for="names">1 行に 1 人（名簿から貼り付け。「,男」「,女」で男女をそろえる、★で各班に分ける。人数だけ（例: 30）を入れると番号で分ける）</label>
-        <textarea id="names" rows="6" spellcheck="false" placeholder="例：&#10;青木,男&#10;井上,女★&#10;上田,男&#10;江藤,女&#10;…"></textarea>
+    <!-- 出来上がりの見本 -->
+    <section class="v3-sample" id="sample" aria-labelledby="h-sample">
+      <h2 class="visually-hidden" id="h-sample">見本</h2>
+      <p class="btn-row"><button type="button" id="reroll" class="btn">くじを引き直す</button> <span id="seed-label"></span></p>
+      <div class="v3-paper" id="paper">
+        <p class="p-title" id="paper-title"></p>
+        <div id="groups" class="groups"></div>
+        <p class="p-credit" id="paper-credit"></p>
       </div>
-      <div class="inline">
-        <div class="field">
-          <label for="by">分け方</label>
-          <select id="by">
-            <option value="count">班の数</option>
-            <option value="size">1 班の人数</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="n">数</label>
-          <input type="number" id="n" inputmode="numeric" min="1" max="300" value="6">
-        </div>
-      </div>
-      <p id="people-info" class="small" aria-live="polite"></p>
-    </fieldset>
-
-    <section class="card result-card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">班</h2>
-      <div class="btn-row" id="print-row">
-        <button type="button" id="print" class="btn btn-primary">印刷する</button>
-        <button type="button" id="reroll" class="btn">くじを引き直す</button>
-      </div>
-      <div id="result-main" aria-live="polite">
-        <p class="result-sub" id="summary"></p>
+      <button type="button" class="btn v3-more" id="more" aria-expanded="false" aria-controls="paper" hidden></button>
+      <div aria-live="polite">
         <ul id="notes" class="notes"></ul>
       </div>
-      <div id="groups" class="groups"></div>
       <p class="btn-row"><button type="button" id="decide" class="btn">この班で決定（記録する）</button></p>
       <p id="decide-msg" class="small" aria-live="polite"></p>
-      <p class="small"><span id="seed-label"></span> <a href="../../print-help.html">スマホで印刷するには →</a></p>
       <p id="next-step" class="next-step" hidden><a href="../" data-base="../">この班で当番表を作る</a></p>
     </section>
 
-    <div class="opts watch">
-      <details class="card opt" id="opt-cond">
-        <summary>条件: <span class="opt-state"></span></summary>
-        <label class="check"><input type="checkbox" id="gender"> 男女の数を班ごとにそろえる（差は 1 人まで）</label>
-        <label class="check"><input type="checkbox" id="star"> ★の人を班ごとにそろえる（班長の候補など）</label>
-        <div class="field">
-          <label for="apart">別の班にする人（1 行に 1 組）</label>
-          <textarea id="apart" rows="3" spellcheck="false" placeholder="例：&#10;青木、井上&#10;上田、江藤、小川"></textarea>
-          <p class="hint">同じ行の人は、みんな別の班になります。</p>
-        </div>
-        <div class="field">
-          <label for="together">同じ班にする人（1 行に 1 組）</label>
-          <textarea id="together" rows="2" spellcheck="false" placeholder="例：&#10;加藤、木村"></textarea>
-        </div>
-        <label class="check"><input type="checkbox" id="avoid-prev"> 前回と同じ班だった人を、なるべく別の班に</label>
-        <p id="prev-info" class="hint"></p>
-      </details>
+    <!-- 折りたたみの設定 -->
+    <div class="v3-fold">
+      <div class="opts v3-opts watch">
+        <details class="v3-opt" id="opt-cond">
+          <summary>条件 <span class="opt-state"></span></summary>
+          <label class="check"><input type="checkbox" id="gender"> 男女の数を班ごとにそろえる（差は 1 人まで）</label>
+          <label class="check"><input type="checkbox" id="star"> ★の人を班ごとにそろえる（班長の候補など）</label>
+          <div class="field">
+            <label for="apart">別の班にする人（1 行に 1 組）</label>
+            <textarea id="apart" rows="3" spellcheck="false" placeholder="例：&#10;青木、井上&#10;上田、江藤、小川"></textarea>
+            <p class="hint">同じ行の人は、みんな別の班になります。</p>
+          </div>
+          <div class="field">
+            <label for="together">同じ班にする人（1 行に 1 組）</label>
+            <textarea id="together" rows="2" spellcheck="false" placeholder="例：&#10;加藤、木村"></textarea>
+          </div>
+          <label class="check"><input type="checkbox" id="avoid-prev"> 前回と同じ班だった人を、なるべく別の班に</label>
+          <p id="prev-info" class="hint"></p>
+        </details>
 
-      <details class="card opt" id="opt-print">
-        <summary>印刷: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="title">見出し</label>
-          <input type="text" id="title" maxlength="40" placeholder="例：理科の実験班（10月）">
-        </div>
-        <label class="check"><input type="checkbox" id="print-credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
-        <p class="hint">A4 縦。班ごとに枠で囲みます。</p>
-      </details>
+        <details class="v3-opt" id="opt-print">
+          <summary>印刷 <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="title">見出し</label>
+            <input type="text" id="title" maxlength="40" placeholder="例：理科の実験班（10月）">
+          </div>
+          <label class="check"><input type="checkbox" id="print-credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
+          <p class="hint">A4 縦。班ごとに枠で囲みます。</p>
+        </details>
+      </div>
     </div>
 
-    <details class="card opt" id="file-box">
-      <summary>記録・共有・保存</summary>
-      <h3>これまでの班（新しい順・10 件まで）</h3>
-      <ol id="history" class="history"></ol>
-      <label class="check"><input type="checkbox" id="share-names"> 名前と見出しも入れる</label>
-      <p class="hint">入れないときは、名前の代わりに名簿の番号（1, 2, 3 …）で出ます。</p>
-      <div class="btn-row">
-        <button type="button" id="share" class="btn">共有リンクをコピー</button>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt" id="file-box">
+          <summary>記録・共有・保存</summary>
+          <h3>これまでの班（新しい順・10 件まで）</h3>
+          <ol id="history" class="history"></ol>
+          <label class="check"><input type="checkbox" id="share-names"> 名前と見出しも入れる</label>
+          <p class="hint">入れないときは、名前の代わりに名簿の番号（1, 2, 3 …）で出ます。</p>
+          <div class="btn-row">
+            <button type="button" id="share" class="btn">共有リンクをコピー</button>
+          </div>
+          <p id="share-msg" class="small" aria-live="polite"></p>
+          <input type="text" id="share-url" readonly hidden aria-label="共有リンク">
+          <p class="small">名簿・条件・記録はこの端末のブラウザ（localStorage、キー <code>toban_group</code>）にだけ保存され、外部には送信されません。書き出し・読み込みはこの画面のボタンから。</p>
+          <div class="btn-row">
+            <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
+            <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
+            <button type="button" class="btn" data-reset-storage="toban_">保存したデータをすべて削除（初期状態に戻す）</button>
+          </div>
+          <input type="file" id="backup-file" accept=".json,application/json" hidden>
+          <p id="backup-msg" class="small" aria-live="polite"></p>
+        </details>
+
+        <details class="about-tool v3-opt" id="about-tool">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>できること</h3>
+          <p>名簿を貼り、班の数か 1 班の人数を決めると、すぐに班ができます。どの班も人数の差は 1 人までです。条件つきの班分けを A4 縦に印刷できます。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>名簿を貼ります。名簿に「,男」「,女」や「★」を付けると、男女・★の条件が入ります。「条件」で外せます。</li>
+          <li>条件は、男女の数をそろえる、★の人をそろえる、別の班にする人（1 行に 1 組）、同じ班にする人、前回と同じ班だった人をなるべく別の班に、から選びます。</li>
+          <li>気に入った班は「この班で決定」で記録します。記録しておくと、次に「前回と同じ班」を避けられます。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>「同じ班」の人を 1 つのまとまりにして、人数の多いまとまりから空きのある班へ入れます。そのあと、まとまりの入れ替えをくじで何度も試し、守れていない条件の数が減る並びを取ります（焼きなまし法）。条件をすべて守れたら、前回と同じ班だった 2 人の組を減らします。試す回数は人数で決まっていて、時間では打ち切りません。同じくじ番号・同じ入力なら、いつでも同じ結果です。</p>
+          <h3>注意</h3>
+          <p>守れない条件があると、どの条件かを名前で出します。名簿・条件・記録はこの端末のブラウザ（localStorage、キー toban_group）にだけ保存され、外部には送信されません。共有リンクは、既定では名前が入らず番号で出ます。名前を入れると、受け取った人（転送された人も）が読めます。配慮が必要な人の班は、条件で指定したうえで最後は人が確かめてください。</p>
+          <p>条件のくわしいしくみは<a href="../guide.html#group">当番表・グループ分けの使い方</a>に。</p>
+        </details>
       </div>
-      <p id="share-msg" class="small" aria-live="polite"></p>
-      <input type="text" id="share-url" readonly hidden aria-label="共有リンク">
-      <p class="small">名簿・条件・記録はこの端末のブラウザ（localStorage、キー <code>toban_group</code>）にだけ保存され、外部には送信されません。書き出し・読み込みはこの画面のボタンから。</p>
-      <div class="btn-row">
-        <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
-        <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="toban_">保存したデータをすべて削除（初期状態に戻す）</button>
+
+      <div class="v3-end">
+        <p><a href="../../print-help.html">スマホで印刷するには</a></p>
+        <p><a href="../">当番表を作る</a></p>
+        <p><a href="/web-roulette/">班の発表を大画面で（ルーレット）</a></p>
+        <p><a href="../guide.html#group">使い方・条件のしくみ・よくある質問</a></p>
       </div>
-      <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <p id="backup-msg" class="small" aria-live="polite"></p>
-    </details>
+    </div>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
-      <h3>できること</h3>
-      <p>名簿を貼り、班の数か 1 班の人数を決めると、すぐに班ができます。どの班も人数の差は 1 人までです。条件つきの班分けを A4 縦に印刷できます。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>名簿を貼ります。名簿に「,男」「,女」や「★」を付けると、男女・★の条件が入ります。「条件」で外せます。</li>
-      <li>条件は、男女の数をそろえる、★の人をそろえる、別の班にする人（1 行に 1 組）、同じ班にする人、前回と同じ班だった人をなるべく別の班に、から選びます。</li>
-      <li>気に入った班は「この班で決定」で記録します。記録しておくと、次に「前回と同じ班」を避けられます。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>「同じ班」の人を 1 つのまとまりにして、人数の多いまとまりから空きのある班へ入れます。そのあと、まとまりの入れ替えをくじで何度も試し、守れていない条件の数が減る並びを取ります（焼きなまし法）。条件をすべて守れたら、前回と同じ班だった 2 人の組を減らします。試す回数は人数で決まっていて、時間では打ち切りません。同じくじ番号・同じ入力なら、いつでも同じ結果です。</p>
-      <h3>注意</h3>
-      <p>守れない条件があると、どの条件かを名前で出します。名簿・条件・記録はこの端末のブラウザ（localStorage、キー toban_group）にだけ保存され、外部には送信されません。共有リンクは、既定では名前が入らず番号で出ます。名前を入れると、受け取った人（転送された人も）が読めます。配慮が必要な人の班は、条件で指定したうえで最後は人が確かめてください。</p>
-      <p>条件のくわしいしくみは<a href="../guide.html#group">当番表・グループ分けの使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
-
-    <p class="small center"><a href="../">当番表を作る</a></p>
-    <p class="small center"><a href="../guide.html#group">使い方・条件のしくみ・よくある質問</a></p>
-
-    <p class="small"><a href="/web-roulette/">班の発表を大画面で（ルーレット）</a></p>
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><li><a href="https://yorozu-craft.com/atsumari/">イベント・幹事</a></li><!-- yorozu-foot:end -->
@@ -203,7 +233,9 @@
   <script src="../used.js"></script>
   <script src="../text.js"></script>
   <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../calc.js"></script>
+  <script src="../make.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../group.js"></script>
   <!-- Cloudflare Web Analytics（Cookie を使わないアクセス解析） --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->

@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -42,114 +42,147 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
   <link rel="stylesheet" href="./kondate.css">
+  <!-- 面の 1 行と見本は kondate.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <header class="app-header">
-    <h1>献立ローテーション表</h1>
-    <p class="subtitle">家の定番料理から、同じ料理が続かない献立表を作ります。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="ツールの候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべてのツールを見る</a></p>
+    </div>
   </header>
 
-  <!-- 固定バー（SCREEN.md 1.2・D59）: 見出しの下に場所を取り、印刷ボタンが画面の外にあるときだけ screen.js が出す。下へ送ると上端に貼り付く -->
-  <div class="fixbar fixbar-inflow is-off" id="fixbar" role="status">
-    <button type="button"><span id="fixbar-text"></span></button>
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと印刷する（SCREEN.md 1.1「v3 の頁」） -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b>印刷する</b></button>
   </div>
 
-  <main class="app-main">
+  <main class="v3-make">
 
-    <fieldset class="card req">
-      <legend>料理と期間</legend>
-      <div class="field">
-        <label for="dishes">家の定番料理（1 行に 1 品。「,肉」のように種類も書けます）</label>
-        <textarea id="dishes" rows="8" spellcheck="false"></textarea>
-        <p class="hint" id="dish-info" aria-live="polite"></p>
-      </div>
-      <div class="inline">
-        <div class="field">
-          <label for="start">はじめの日</label>
-          <input type="date" id="start">
-        </div>
-        <div class="field">
-          <label for="weeks">期間</label>
-          <select id="weeks"><option value="1">1 週間</option><option value="2">2 週間</option><option value="3">3 週間</option><option value="4">4 週間</option><option value="5">5 週間</option></select>
-        </div>
-      </div>
-    </fieldset>
+    <h1>献立ローテーション表</h1>
 
-    <section class="card result-card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-      <h2 id="h-result">献立表</h2>
-      <div class="btn-row">
-        <button type="button" id="print" class="btn btn-primary">印刷する（A4 横）</button>
-        <button type="button" id="reroll" class="btn">くじを引き直す</button>
+    <!-- 面: 紙の枚数と日数・料理の数と同じ料理が出る回数・主のボタン 1 つ -->
+    <section class="v3-out" id="result-card" tabindex="-1" aria-label="献立表">
+      <div class="v3-say2" aria-live="polite">
+        <p class="v3-made" id="made"></p>
+        <p class="v3-by" id="summary"></p>
       </div>
-      <p class="result-sub" id="summary" aria-live="polite"></p>
-      <div class="kd-wrap" tabindex="0"><table class="kd-table" id="kd-table"></table></div>
-      <p class="small"><span id="seed-label"></span> <a href="../../print-help.html">スマホで印刷するには →</a></p>
+      <button type="button" id="print" class="btn-primary">印刷する</button>
     </section>
 
-    <div class="opts">
-      <details class="card opt" id="opt-rule">
-        <summary>献立の条件: <span class="opt-state"></span></summary>
-        <label class="check"><input type="checkbox" id="no-same-kind" checked> 同じ種類（肉・魚など）を 2 日続けない（なるべく）</label>
-        <fieldset class="field kd-days">
-          <legend>作らない曜日（外食・休みなど）</legend>
-          <div id="skip-days"></div>
-        </fieldset>
+    <!-- 主な入力 -->
+    <div class="v3-set">
+      <fieldset>
+        <legend class="visually-hidden">設定</legend>
         <div class="field">
-          <label for="fixed">決まった日（1 行に 1 つ）</label>
-          <textarea id="fixed" rows="2" spellcheck="false" placeholder="例：&#10;金: カレー&#10;日: 手巻きずし"></textarea>
-          <p class="hint">その曜日はいつもこの料理にします。</p>
+          <div class="names-row"><label for="dishes">家の定番料理</label><p class="small" id="dish-info" aria-live="polite"></p></div>
+          <textarea id="dishes" aria-describedby="dishes-how" rows="8" spellcheck="false"></textarea>
+          <p class="hint" id="dishes-how">1 行に 1 品。「カレー,肉」のように種類も書けます</p>
         </div>
-      </details>
-
-      <details class="card opt" id="opt-print">
-        <summary>印刷: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="title">見出し</label>
-          <input type="text" id="title" maxlength="40" placeholder="例：10月の夕ごはん">
+        <div class="split">
+          <div class="field">
+            <label for="start">はじめの日</label>
+            <input type="date" id="start">
+          </div>
+          <div class="field">
+            <label for="weeks">期間</label>
+            <select id="weeks" class="wide"><option value="1">1 週間</option><option value="2">2 週間</option><option value="3">3 週間</option><option value="4">4 週間</option><option value="5">5 週間</option></select>
+          </div>
         </div>
-        <label class="check"><input type="checkbox" id="memo" checked> 日ごとに「買い物メモ」の欄を入れる</label>
-        <label class="check"><input type="checkbox" id="credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
-      </details>
+      </fieldset>
     </div>
 
-    <details class="card opt" id="file-box">
-      <summary>入力の保存・書き出し</summary>
-      <p class="small">料理と設定はこの端末のブラウザ（localStorage、キー <code>toban_kondate</code>）にだけ保存され、外部には送信されません。書き出し・読み込み・消去はこの画面のボタンから。</p>
-      <div class="btn-row">
-        <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
-        <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="toban_kondate">保存したデータをすべて削除（初期状態に戻す）</button>
+    <!-- 出来上がりの見本 -->
+    <section class="v3-sample" id="sample" aria-labelledby="h-sample">
+      <h2 class="visually-hidden" id="h-sample">見本</h2>
+      <p class="btn-row"><button type="button" id="reroll" class="btn">献立を作り直す</button> <span id="seed-label"></span></p>
+      <div class="v3-paper" id="paper"></div>
+      <button type="button" class="btn v3-more" id="more" aria-expanded="false" aria-controls="paper" hidden></button>
+      <div aria-live="polite">
+        <ul id="notes" class="notes"></ul>
       </div>
-      <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <p id="backup-msg" class="small" aria-live="polite"></p>
-    </details>
+    </section>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
-      <h3>できること</h3>
-      <p>家の定番料理を並べて、1〜5 週間の献立を回す表を作ります。A4 横に印刷でき、日ごとに買い物メモの欄を入れられます。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>家の定番料理を 1 行に 1 品入れます。「ハンバーグ,肉」のように種類も書けます。</li>
-      <li>はじめの日と期間（1〜5 週間）を選びます。外食の曜日や「金: カレー」のような決まった日は、「献立の条件」に入れます。</li>
-      <li>「印刷する」で A4 横に印刷します。気に入らなければ「くじを引き直す」を押します。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>前の日から 1 日ずつ、次の順で料理を選びます。決まった日の曜日は、その料理で、ほかの日には出しません。ほかの日は、出た回数がいちばん少ない料理から選ぶので、入れた料理が全部 1 回出るまで同じ料理は出ません。同じ回数の中では、前の日と違う種類を先にし、まだ出ていない料理が多い種類から選びます。それでも同じなら、長く出ていない料理で、最後はくじです。同じくじ番号と同じ入力なら、どの端末でも同じ表になります。</p>
-      <h3>注意</h3>
-      <p>料理と設定はこの端末のブラウザ（localStorage、キー toban_kondate）にだけ保存され、外部には送信されません。栄養の釣り合いは見ていません。料理の名前と種類だけで並べます。レシピは出ません。種類の数が少ないと、同じ種類が続く日が出ます。</p>
-      <p>決め方とよくある質問は<a href="./guide.html">献立表の使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
+    <!-- 折りたたみの設定 -->
+    <div class="v3-fold">
+      <div class="opts v3-opts">
+        <details class="v3-opt" id="opt-rule">
+          <summary>献立の条件 <span class="opt-state"></span></summary>
+          <label class="check"><input type="checkbox" id="no-same-kind" checked> 同じ種類（肉・魚など）を 2 日続けない（なるべく）</label>
+          <fieldset class="field kd-days">
+            <legend>作らない曜日（外食・休みなど）</legend>
+            <div id="skip-days"></div>
+          </fieldset>
+          <div class="field">
+            <label for="fixed">決まった日（1 行に 1 つ）</label>
+            <textarea id="fixed" rows="2" spellcheck="false" placeholder="例：&#10;金: カレー&#10;日: 手巻きずし"></textarea>
+            <p class="hint">その曜日はいつもこの料理にします。</p>
+          </div>
+        </details>
 
-    <p class="small center"><a href="../">家の当番表を作る</a>・<a href="./guide.html">使い方・よくある質問</a></p>
+        <details class="v3-opt" id="opt-print">
+          <summary>印刷 <span class="opt-state"></span></summary>
+          <div class="field">
+            <label for="title">見出し</label>
+            <input type="text" id="title" maxlength="40" placeholder="例：10月の夕ごはん">
+          </div>
+          <label class="check"><input type="checkbox" id="memo" checked> 日ごとに「買い物メモ」の欄を入れる</label>
+          <label class="check"><input type="checkbox" id="credit" checked> 紙の下に「yorozu-craft.com/toban/print/ で作成」と小さく入れる</label>
+          <p class="hint">A4 横。</p>
+        </details>
+      </div>
+    </div>
+
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt" id="file-box">
+          <summary>入力の保存・書き出し</summary>
+          <p class="small">料理と設定はこの端末のブラウザ（localStorage、キー <code>toban_kondate</code>）にだけ保存され、外部には送信されません。書き出し・読み込み・消去はこの画面のボタンから。</p>
+          <div class="btn-row">
+            <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
+            <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
+            <button type="button" class="btn" data-reset-storage="toban_kondate">保存したデータをすべて削除（初期状態に戻す）</button>
+          </div>
+          <input type="file" id="backup-file" accept=".json,application/json" hidden>
+          <p id="backup-msg" class="small" aria-live="polite"></p>
+        </details>
+
+        <details class="about-tool v3-opt" id="about-tool">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>できること</h3>
+          <p>家の定番料理を並べて、1〜5 週間の献立を回す表を作ります。A4 横に印刷でき、日ごとに買い物メモの欄を入れられます。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>家の定番料理を 1 行に 1 品入れます。「ハンバーグ,肉」のように種類も書けます。</li>
+          <li>はじめの日と期間（1〜5 週間）を選びます。外食の曜日や「金: カレー」のような決まった日は、「献立の条件」に入れます。</li>
+          <li>「印刷する」で A4 横に印刷します。気に入らなければ「献立を作り直す」を押します。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>前の日から 1 日ずつ、次の順で料理を選びます。決まった日の曜日は、その料理で、ほかの日には出しません。ほかの日は、出た回数がいちばん少ない料理から選ぶので、入れた料理が全部 1 回出るまで同じ料理は出ません。同じ回数の中では、前の日と違う種類を先にし、まだ出ていない料理が多い種類から選びます。それでも同じなら、長く出ていない料理で、最後はくじです。同じ献立番号と同じ入力なら、どの端末でも同じ表になります。</p>
+          <h3>注意</h3>
+          <p>料理と設定はこの端末のブラウザ（localStorage、キー toban_kondate）にだけ保存され、外部には送信されません。栄養の釣り合いは見ていません。料理の名前と種類だけで並べます。レシピは出ません。種類の数が少ないと、同じ種類が続く日が出ます。</p>
+          <p>決め方とよくある質問は<a href="./guide.html">献立表の使い方</a>に。</p>
+        </details>
+      </div>
+
+      <div class="v3-end">
+        <p><a href="../../print-help.html">スマホで印刷するには</a></p>
+        <p><a href="../">家の当番表を作る</a></p>
+        <p><a href="./guide.html">使い方・よくある質問</a></p>
+      </div>
+    </div>
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><li><a href="https://yorozu-craft.com/atsumari/">イベント・幹事</a></li><!-- yorozu-foot:end -->
@@ -167,7 +200,9 @@
 
   <script src="../used.js"></script>
   <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../calc.js"></script>
+  <script src="../make.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="./kondate-calc.js"></script>
   <script src="./kondate.js"></script>
