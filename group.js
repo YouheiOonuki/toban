@@ -105,7 +105,7 @@
     }
     window.YorozuScreen.detailsSummary({
       'opt-cond': T.condState({ gender: state.gender, star: state.star, apart: ap.sets.length, together: tg.sets.length, avoidPrev: state.avoidPrev }),
-      'opt-print': state.title || (LANG === 'en' ? 'no title' : '見出しなし'),
+      'opt-print': T.printState(printTitle()),
     });
     if (!people.length || !res.groups.length) {
       last = null;
@@ -132,7 +132,7 @@
     el.print.disabled = false;
     el.sample.classList.remove('is-empty');
     if (input.prev && !shared) notes.push(T.repeats(res.repeats));
-    el.notes.innerHTML = bad.map(function (n) { return '<li class="bad">' + esc(n) + '</li>'; }).join('') + notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+    el.notes.innerHTML = badHtml(bad) + notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     var byName = {};
     people.forEach(function (p) { byName[p.name] = p; });
     last = { groups: res.groups, people: people, byName: byName };
@@ -160,6 +160,12 @@
   function ownState() { return example ? C.autoConds(state, []) : state; }
   function save() { if (!sharedMode) store.set('group', ownState()); }
 
+  // 守れない条件の理由は、最初の 1 行を出し、ほかは畳む（描き直しても、開いていれば開いたまま）
+  function badHtml(bad) {
+    var li = function (n) { return '<li class="bad">' + esc(n) + '</li>'; }, was = el.notes.querySelector('details');
+    return bad.slice(0, 1).map(li).join('') + (bad.length > 1 ? '<li class="others"><details' + (was && was.open ? ' open' : '') + '><summary>' + T.others(bad.length - 1) + '</summary><ul class="notes">' + bad.slice(1).map(li).join('') + '</ul></details></li>' : '');
+  }
+
   // 見本は、狭い幅では初めの 6 班まで（下の設定まで遠くならないように）。ボタンで全部出す
   var SHOW = 6, whole = false;
   function cutPaper() {
@@ -172,9 +178,11 @@
   }
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
 
+  function printTitle() { return (shared && shared.title) || state.title || T.printTitle; }
+
   function buildPrint() {
     if (!last) { el.printArea.innerHTML = ''; return; }
-    var title = (shared && shared.title) || state.title || T.printTitle;
+    var title = printTitle();
     el.paperTitle.textContent = title;
     el.paperCredit.textContent = T.credit;
     el.paperCredit.hidden = !el.credit.checked;

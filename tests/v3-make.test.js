@@ -37,15 +37,15 @@ test('献立も同じ順。主のボタンは 1 つで面の中。面の 1 行�
   assert.equal(h.split('btn-primary').length - 1, 1);
   assert.equal(h.match(/<h1>([^<]+)<\/h1>/)[1], h.match(/"name": "([^"]+)"/)[1]);
   assert.doesNotMatch(h, /app-header|app-main|app-footer|class="fixbar|道具(?!の説明)/);
-  assert.equal(K.made(1, 14).join(''), 'A4 1枚。14日分の献立');
+  assert.equal(K.made(1, 14).join(''), 'A4 1枚・14日分の献立');
   assert.equal(K.by(12, 2, true, 0), '12品・同じ料理は 2回まで');
   assert.equal(K.by(40, 1, false, 0), '40品・同じ料理なし');
   assert.equal(K.by(40, 1, false, 2), '40品・決まった日 2つ');
   assert.ok(Math.abs(C.A4_WIDE_INNER - 718.1) < 0.1);
 });
 test('面の 1 行: 枚数・人数か班の数・日数か週の数', () => {
-  assert.equal(TEXT.duty.made(1, ['1班', '2班'], 21, 'day').join(''), 'A4 1枚。2班 × 21日');
-  assert.equal(TEXT.duty.made(2, ['1班', 'たろう'], 4, 'week').join(''), 'A4 2枚。2人 × 4週');
+  assert.equal(TEXT.duty.made(1, ['1班', '2班'], 21, 'day').join(''), 'A4 1枚・2班 × 21日');
+  assert.equal(TEXT.duty.made(2, ['1班', 'たろう'], 4, 'week').join(''), 'A4 2枚・2人 × 4週');
   assert.equal(TEXT.duty.by(3, 4, ['たろう'], 0), '1人 3〜4回（差 1回）');
   assert.equal(TEXT.duty.by(3, 3, ['1班'], 0), '1班 3回'); assert.equal(TEXT.duty.by(20, 21, ['たろう'], 42), '空き 42か所・1人 20〜21回');
 });
@@ -149,6 +149,37 @@ test('献立: 幅 320・390 で 7 日ぶんが画面の中。料理・期間・�
       await p.evaluate(() => { document.getElementById('opt-rule').open = document.getElementById('opt-print').open = true; });
       await still('#memo', () => p.click('#memo'), 'メモ');
       await still('#fixed', () => put('#fixed', '金: カレー'), '決まった日');
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+test('グループ分け: 守れない条件の理由は 1 行と「ほか N 件」。設定「印刷」の右は、紙に出る見出し', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    for (const [f, more, title] of [['group', /^ほか \d+ 件$/, '見出し: 班分け'], ['en', /^\d+ more$/, 'Title: Groups']]) {
+      const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', f, 'index.html')).href);
+      const state = () => p.textContent('#opt-print .opt-state');
+      assert.equal(await state(), title);
+      assert.ok(title.endsWith(await p.textContent('#print-area .p-title')));
+      const put = (s, v) => p.evaluate(([q, t]) => { const e = document.querySelector(q); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, [s, v]);
+      await put('#title', '理科');
+      await p.waitForTimeout(350);   // 打つ間は少し待ってから描く
+      assert.equal(await state(), title.replace(/: .*/, ': 理科'));
+      await put('#names', '1\n2\n3\n4\n5\n6\n7\n8'.replace(/\d/g, 'な$&'));
+      await put('#n', '2');
+      await put('#apart', 'な1、な2、な3、な4、な5');
+      await p.waitForTimeout(350);
+      assert.equal(await p.locator('#notes li.bad:visible').count(), 1);
+      assert.match(await p.textContent('#notes summary'), more);
+      await p.click('#notes summary');
+      const n = await p.locator('#notes li.bad:visible').count();
+      assert.equal(n, 1 + Number((await p.textContent('#notes summary')).match(/\d+/)[0]));
+      await p.evaluate(() => document.getElementById('reroll').click());
+      await p.waitForTimeout(350);
+      assert.ok(await p.locator('#notes li.bad:visible').count() > 1);   // 引き直しても開いたまま
       await p.close();
     }
   } finally { await b.close(); }

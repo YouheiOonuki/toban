@@ -26,7 +26,7 @@
       // --- グループ分け ---
       made: function (sizes) {   // 面の 1 行を分けた物（間で折れる）
         var lo = Math.min.apply(null, sizes), hi = Math.max.apply(null, sizes);
-        return [sizes.length + '班。', '1班 ' + (lo === hi ? lo : lo + '〜' + hi) + '人'];
+        return [sizes.length + '班・', '1班 ' + (lo === hi ? lo : lo + '〜' + hi) + '人'];
       },
       by: function (o) {   // 面に添える 1 行。o = { one, bad, kept, prev: 前回と比べたか, repeats, people, shared }
         return o.one ? '班が 1つだけです' : o.bad ? '守れなかった条件があります' : o.kept ? '条件はすべて守れています' :
@@ -72,6 +72,8 @@
         return a.length ? a.join('・') : 'なし';
       },
       printTitle: '班分け',
+      printState: function (t) { return '見出し: ' + t; },
+      others: function (n) { return 'ほか ' + n + ' 件'; },
       credit: 'yorozu-craft.com/toban/print/ で作成',
       shared: function (seed, names) { return '共有された班分けです（くじ番号 ' + seed + '）。' + (names ? '' : '名前は入っていないので、名簿の番号で出しています。'); },
       shareDone: 'リンクをコピーしました。',
@@ -121,20 +123,20 @@
       oneGroup: 'This makes only one group. Change the number of groups or the group size.',
       togetherTooBig: function (n) { return 'The ' + n.size + ' people kept together (' + list(n.names, ', ') + ') are more than a group of ' + n.max + '.'; },
       apartTooMany: function (n) { return 'You asked to separate ' + n.names.length + ' people (' + list(n.names, ', ') + '), but there are only ' + n.groups + ' groups.'; },
-      apartAndTogether: function (n) { return n.a + ' and ' + n.b + ' are in both "keep apart" and "keep together".'; },
+      apartAndTogether: function (n) { return n.a + ' and ' + n.b + ' are in both “keep apart” and “keep together”.'; },
       apartBroken: function (n) { return n.a + ' and ' + n.b + ' are both in Group ' + n.group + ' (keep apart).'; },
       togetherBroken: function (n) { return list(n.names, ', ') + ' are in different groups (keep together).'; },
       balanceBroken: function (n) {
         var what = n.key === 'M' ? 'males' : n.key === 'F' ? 'females' : '★ people';
         return 'Could not even out the ' + what + ' (' + n.counts.join(', ') + ' per group).';
       },
-      sizeBroken: function (n) { return 'Group sizes are uneven (' + n.sizes.join(', ') + '). Check "keep together".'; },
+      sizeBroken: function (n) { return 'Group sizes are uneven (' + n.sizes.join(', ') + '). Check “keep together”.'; },
       notKept: 'Some conditions could not be met. Remove one or change the number of groups.',
       seed: function (s) { return 'Draw no. ' + s; },
-      decided: 'Saved. "Avoid last time\'s groupmates" will use it next time.',
+      decided: 'Saved. “Avoid last time\'s groupmates” will use it next time.',
       historyItem: function (h) { return h.at + ' (' + h.groups.length + ' groups)'; },
       historyNone: 'None yet.',
-      prevInfo: function (h) { return h ? 'Last: ' + h.at + ', ' + h.groups.length + ' groups' : 'Press "Use these groups" first.'; },
+      prevInfo: function (h) { return h ? 'Last: ' + h.at + ', ' + h.groups.length + ' groups' : 'Press “Use these groups” first.'; },
       condState: function (c) {
         var a = [];
         if (c.gender) a.push('gender');
@@ -145,13 +147,15 @@
         return a.length ? a.join(', ') : 'none';
       },
       printTitle: 'Groups',
+      printState: function (t) { return 'Title: ' + t; },
+      others: function (n) { return n + ' more'; },
       credit: 'Made at yorozu-craft.com/toban/print/',
       shared: function (seed, names) { return 'Shared groups (draw no. ' + seed + ').' + (names ? '' : ' Names are not included, so people are shown by list number.'); },
       shareDone: 'Link copied.',
       shareCopyFail: 'Could not copy. Copy the link from the box below.',
       shareConfirmNames: 'The link will include names. Anyone who gets the link can read them. Continue?',
       savedShared: 'Saved on this device.',
-      exported: 'File saved. To move to a new device, open this page there and choose "Load from file".',
+      exported: 'File saved. To move to a new device, open this page there and choose “Load from file”.',
       imported: 'Loaded from the file.',
       importConfirm: 'Replace your current list, conditions, and history with the file?',
       tooBig: 'The file is too large. Choose a file saved by this tool.',
@@ -177,7 +181,7 @@
     unknownNames: function (names) { return '担当できない日: 名簿に無い名前は使いません（' + list(names) + '）。'; },
     badTokens: function (t) { return '担当できない日: 読めなかったもの（' + list(t) + '）。「10/3」「水」の形で。'; },
     made: function (pages, names, rows, unit) {   // 面の 1 行を 2 つに分けた物（間で折れる）
-      return ['A4 ' + pages + '枚。', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
+      return ['A4 ' + pages + '枚・', names.length + unitOf(names) + ' × ' + rows + (unit === 'week' ? '週' : '日')];
     },
     by: function (lo, hi, names, empty) {   // 面に添える 1 行。空きが在る時は空きを先に
       return (empty ? '空き ' + empty + 'か所・' : '') + '1' + unitOf(names) + ' ' + (lo === hi ? lo : lo + '〜' + hi) + '回' + (hi - lo > 0 && !empty ? '（差 ' + (hi - lo) + '回）' : '');

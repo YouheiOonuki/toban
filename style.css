@@ -153,6 +153,10 @@ details.rels { margin: var(--sp-2) 0; }
 .notes li::before { content: '・'; }
 .notes li.bad { color: var(--error); font-weight: 700; }
 .notes li.bad::before { content: '！'; }
+.notes li.others { padding-left: 0; text-indent: 0; }
+.notes li.others::before { content: none; }
+.others summary { display: list-item; list-style: disclosure-closed inside; line-height: var(--tap); cursor: pointer; }
+.others [open] > summary { list-style-type: disclosure-open; }
 .next-step { margin-top: var(--sp-3); }
 .next-step a { display: inline-flex; align-items: center; min-height: 44px; }
 .table-scroll { overflow-x: auto; margin: var(--sp-3) 0; }

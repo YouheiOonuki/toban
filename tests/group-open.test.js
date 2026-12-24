@@ -72,7 +72,7 @@ test('行の例: 男 12・女 12・★ 4 人を貼って 4 班 → 条件を開�
     assert.deepEqual(p.groups(), Array(4).fill('6人（男3・女3）★1'));
     p.fire('reroll', 'click');
   }
-  assert.equal(p.$('made').textContent, '4班。1班 6人');
+  assert.equal(p.$('made').textContent, '4班・1班 6人');
   assert.equal(p.$('summary').textContent, '条件はすべて守れています');
   assert.equal(p.cond(), '男女・★');
   assert.deepEqual([p.$('gender').checked, p.$('star').checked], [true, true]);
@@ -82,7 +82,7 @@ test('行の例: 男 12・女 12・★ 4 人を貼って 4 班 → 条件を開�
 test('開いた時点: 例の印と 6 班（どれも 男 2・女 2・★1）。名簿の欄は空、読み上げ・使った数の合図・固定バー・当番表へのリンクは無し', () => {
   const p = open();
   assert.deepEqual(p.groups(), Array(6).fill('4人（男2・女2）★1'));
-  assert.match(p.$('made').innerHTML, /^<span class="ex-tag">例<\/span>6班。1班 4人$/);
+  assert.match(p.$('made').innerHTML, /^<span class="ex-tag">例<\/span>6班・1班 4人$/);
   assert.equal(p.$('names').value, '');
   assert.equal(p.$('people-info').textContent, '');
   assert.equal(p.$('result-main').attrs['aria-live'], 'off');
@@ -192,7 +192,7 @@ test('面の 2 行目: 守れなかった・条件なし・1 班だけ・前回�
   assert.match(by(), /^前回と同じ班の/);
   p.names('');
   assert.deepEqual([p.$('made').textContent, by(), p.$('print').disabled], [TEXT.ja.noPeople, '', true]);   // 記録が在るので例は出ない
-  assert.equal(TEXT.ja.made([4, 5]).join(''), '2班。1班 4〜5人');
+  assert.equal(TEXT.ja.made([4, 5]).join(''), '2班・1班 4〜5人');
 });
 
 test('英語の画面も同じ: 例の印と 6 班（どれも 2 M・2 F・★1）、名簿の印で条件が入る、placeholder は例の頭', () => {

@@ -87,7 +87,7 @@
     cells.forEach(function (c) { if (c.dish) cooking++; if (c.dish && !c.fixed) max = Math.max(max, menu.counts[c.dish]); });
     var runs = K.sameKindRuns(menu.weeks);
     $('notes').innerHTML = st.noSameKind && runs ? '<li>同じ種類が続く日が ' + runs + ' 回あります（種類の数が足りないため）。</li>' : '';
-    $('seed-label').textContent = 'くじ番号 ' + C.seedLabel(st.seed);
+    $('seed-label').textContent = '献立番号 ' + C.seedLabel(st.seed);
 
     var last = menu.weeks[menu.weeks.length - 1][6].date;
     var title = st.title || ('献立表 ' + md(st.start) + '〜' + md(last));

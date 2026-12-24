@@ -141,7 +141,7 @@
   }
 
   /** 面の 1 行（間で折れる）と、添える 1 行。repeat は同じ料理が 2 回以上出るか、fixed は決まった日の数 */
-  function made(pages, days) { return ['A4 ' + pages + '枚。', days + '日分の献立']; }
+  function made(pages, days) { return ['A4 ' + pages + '枚・', days + '日分の献立']; }
   function by(dishes, max, repeat, fixed) {
     return dishes + '品・' + (repeat ? '同じ料理は ' + max + '回まで' : fixed ? '決まった日 ' + fixed + 'つ' : '同じ料理なし');
   }
