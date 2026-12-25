@@ -168,7 +168,7 @@
   function summaries() {
     var s = state.settings;
     var n = Object.keys(C.parseUnavail(state.unavail, C.parsePeople(state.people).people.map(function (p) { return p.name; })).map).length;
-    window.YorozuScreen.detailsSummary({ 'opt-end': T.endState(s.end, !!s.start && s.end === C.monthEnd(s.start)), 'opt-unit': T.unitState(s), 'opt-unavail': T.unavailState(n), 'opt-print': T.printState(s.title) });
+    window.YorozuScreen.detailsSummary({ 'opt-end': T.endState(s.end, !!s.start && s.end === C.monthEnd(s.start)), 'opt-unit': T.unitState(s), 'opt-unavail': T.unavailState(n), 'opt-print': T.printState(s.title || T.printTitle) });
   }
   function save() { if (!sharedMode) store.set('duty', state); }
 
