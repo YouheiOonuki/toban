@@ -15,7 +15,7 @@
 .kd-memo-l { font-size: 7pt; color: #777; }
 .kd-date, .kd-dish, .kd-kind { display: block; }
 .kd-dish { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.print-area.is-measure { width: 277mm; }
+.print-area.is-measure { width: 1047px; }
 
 /* 画面の見本。幅 1100px 未満は 1 日 1 行に組む（7 日を横に並べると、料理の名が 1 行に入らない） */
 .kd-table { border-collapse: collapse; width: 100%; table-layout: fixed; line-height: 1.4; }

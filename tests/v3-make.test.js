@@ -41,7 +41,6 @@ test('献立も同じ順。主のボタンは 1 つで面の中。面の 1 行�
   assert.equal(K.by(12, 2, true, 0), '12品・同じ料理は 2回まで');
   assert.equal(K.by(40, 1, false, 0), '40品・同じ料理なし');
   assert.equal(K.by(40, 1, false, 2), '40品・決まった日 2つ');
-  assert.ok(Math.abs(C.A4_WIDE_INNER - 718.1) < 0.1);
 });
 test('面の 1 行: 枚数・人数か班の数・日数か週の数', () => {
   assert.equal(TEXT.duty.made(1, ['1班', '2班'], 21, 'day').join(''), 'A4 1枚・2班 × 21日');
@@ -57,7 +56,11 @@ test('pageCount: 行の途中で切らず次の紙へ。次の紙では表の頭
   assert.equal(C.pageCount(rows(20), 100), 3);
   assert.equal(C.pageCount([...rows(10), { top: 100, bottom: 104, head: 0, join: 'prev' }], 100), 2);
   assert.equal(C.pageCount([...rows(9), { top: 90, bottom: 98, head: 0, join: 'next' }, { top: 98, bottom: 108, head: 0 }], 100), 2);
-  assert.ok(Math.abs(C.A4_INNER - 1031.8) < 0.1);
+  // 紙の 4 分の 1 より高い頭は、次の紙で繰り返さない
+  const tall = (head) => [{ top: 0, bottom: head, head: 0, join: 'next' }, ...Array.from({ length: 5 }, (_, i) => ({ top: head + i * 35, bottom: head + i * 35 + 35, head }))];
+  assert.equal(C.pageCount(tall(30), 100), 3);   // 2 枚目は 35 が 2 行
+  assert.equal(C.pageCount(tall(25), 100), 3); assert.equal(C.pageCount(tall(20), 100), 3);
+  assert.equal(C.pageCount(rows(10).map((r) => ({ ...r, bottom: r.bottom + 0.2 })), 100), 2);   // 0.2px でも越えれば次の紙
 });
 
 let hasPw = true;
@@ -182,5 +185,60 @@ test('グループ分け: 守れない条件の理由は 1 行と「ほか N 件
       assert.ok(await p.locator('#notes li.bad:visible').count() > 1);   // 引き直しても開いたまま
       await p.close();
     }
+  } finally { await b.close(); }
+});
+
+test('当番表: 「横にスクロール」は、表が見本に入らない時だけ、紙の外（上）に出る。印刷には出ない', { skip: !hasPw && 'playwright が無い' }, async () => {
+  assert.ok(html.indexOf('id="side"') > 0 && html.indexOf('id="side"') < html.indexOf('id="paper"'));
+  const b = await require('playwright').chromium.launch();
+  try {
+    for (const width of [320, 390, 1280]) {
+      const p = await b.newPage({ viewport: { width, height: 844 } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
+      const see = () => p.evaluate(() => { const s = document.getElementById('side'), q = document.getElementById('paper'); return { shown: s.getClientRects().length > 0, over: q.scrollWidth > q.clientWidth + 1, above: s.getBoundingClientRect().bottom <= q.getBoundingClientRect().top, inside: q.textContent.includes('横にスクロール') || document.getElementById('print-area').textContent.includes('横にスクロール'), page: document.documentElement.scrollWidth <= innerWidth }; });
+      let m = await see();
+      assert.deepEqual([m.shown, m.over, m.inside, m.page], [false, false, false, true], width + ' 例');
+      await p.fill('#people', Array.from({ length: 20 }, (_, i) => 'なまえ' + i).join('\n'));
+      await p.fill('#duties', Array.from({ length: 12 }, (_, i) => '体育館ステージ' + 'あいうえおかきくけこさし'[i]).join('\n'));
+      await p.waitForTimeout(400);
+      m = await see();
+      assert.deepEqual([m.shown, m.inside, m.page], [m.over, false, true], String(width));
+      if (width < 800) assert.deepEqual([m.shown, m.above], [true, true], String(width));
+      await p.emulateMedia({ media: 'print' });
+      assert.equal(await p.isVisible('#side'), false);
+      await p.emulateMedia({ media: 'screen' });
+      await p.fill('#duties', ''); await p.waitForTimeout(400);
+      assert.equal(await p.isVisible('#side'), false, width + ' 当番が空');
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+test('面の紙の枚数は、刷った PDF の枚数と同じ（当番表・献立）。表が紙の幅に入らず縮む時も', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch(), A = [...'あいうえおかきくけこさし'];
+  try {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await p.route(/^https?:/, (r) => r.abort());
+    const go = (f) => p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', f)).href);
+    const put = (v) => p.evaluate((o) => { for (const [k, x] of Object.entries(o)) { const e = document.getElementById(k); if (e.type === 'checkbox') e.checked = x; else e.value = x; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); } }, v);
+    const seen = new Set();
+    const same = async (name) => {
+      await p.waitForTimeout(400);
+      const made = await p.textContent('#made'), pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1');
+      const n = (pdf.match(/\/Type\s*\/Page(?!s)/g) || []).length;
+      assert.ok(n > 0); assert.equal(Number(made.match(/A4 (\d+)枚/)[1]), n, name + ': ' + made);
+      seen.add(n);
+    };
+    await go('index.html');
+    for (const [d, duty, who, end, counts, credit, title] of [
+      [2, '当番', '名前', '2027-01-15', true, true, ''], [12, '体育館ステージ', '名前', '2027-01-31', true, true, ''], [12, '当番', '名前', '2027-04-30', true, true, ''],
+      [3, 'ゴミ捨て場までの運搬', 'Alexander-', '2027-01-31', true, true, ''], [12, '日直', 'Alexander-', '2027-02-28', true, true, ''], [6, '二階の理科準備室と廊下の窓', '出席番号つきの長い名前', '2027-01-15', false, false, ''], [12, '二階の理科準備室と廊下の窓', '出席番号つきの長い名前', '2027-01-15', false, true, '三学期の掃除と給食の当番表']]) {
+      await put({ people: A.map((x) => who + x).join('\n'), duties: A.slice(0, d).map((x) => duty + x).join('\n'), start: '2027-01-04', end, 'print-counts': counts, 'print-credit': credit, title });
+      await same([d, duty, who, end].join(' '));
+    }
+    await go('kondate/index.html');
+    for (const weeks of ['1', '3', '5']) { await put({ weeks }); await same('献立 ' + weeks + ' 週'); }
+    assert.ok(seen.size > 1);
   } finally { await b.close(); }
 });

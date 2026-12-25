@@ -188,7 +188,6 @@
     },
     more: function (n, unit) { return '残り ' + n + (unit === 'week' ? ' 週' : ' 日') + 'を表示'; },
     less: '折りたたむ',
-    side: '横にスクロール',
     empty: function (n) { return '担当できる人がいなくて空いた枠: ' + n + ' か所（表では「—」）。'; },
     skipped: function (h) { return '祝日で除いた日: ' + h.map(function (x) { return x.label + ' ' + x.name; }).join('、'); },
     unitState: function (s) {

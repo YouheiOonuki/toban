@@ -187,7 +187,7 @@ table.roster tbody th { text-align: left; }
 .print-area { display: none; }
 /* 紙の部品。画面の見本（.v3-paper）と、枚数を測る間（.is-measure。A4 の紙の余白の内の幅。横向きの紙は kondate.css）も、紙と同じ値で組む */
 .print-area :is(h1, h2) { font-weight: 800; }
-.print-area.is-measure { display: block; position: absolute; left: 0; top: 0; width: 186mm; visibility: hidden; }
+.print-area.is-measure { display: block; position: absolute; left: 0; top: 0; width: 704px; visibility: hidden; text-rendering: geometricPrecision; }   /* 幅は、刷って測った紙の内の幅（calc.js の A4_INNER と同じ所）。字の幅も、紙と同じく丸めない */
 .sheet { color: #000; }
 .p-title { font-size: 20pt; text-align: center; margin: 0 0 2mm; }
 .p-sub { text-align: center; font-size: 11pt; margin: 0 0 4mm; }
@@ -221,6 +221,7 @@ body:has(> .v3-make) { overflow-anchor: none; }   /* 触っている欄の位置
 .v3-make .days .check + .check { margin-top: 0; }
 .v3-paper :is(.p-sub, .p-credit) { font-size: 15px; }
 .v3-paper .p-table.p-counts { width: auto; min-width: 60%; }
+.v3-sample > .side-note { margin-bottom: var(--sp-2); font-size: 15px; line-height: 1.5; color: var(--muted); }
 .v3-sample > .btn { margin-top: var(--sp-3); }
 .v3-sample > div > .notes { margin-top: var(--sp-3); }
 .v3-set > .notice { margin-bottom: var(--sp-4); background: none; padding-block: 0; }
