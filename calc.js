@@ -789,7 +789,9 @@
    * 紙の枚数。units は上から順の { top, bottom, head: 次の紙で繰り返す表の頭の高さ, join: 'next'（次と離さない）か 'prev'（前と離さない） }（px）
    * 途中で切らないまとまりごとに、紙の下の端を越えたら次の紙へ送る（style.css の break-inside・break-after・break-before と同じ決まり）
    */
-  var A4_INNER = (297 - 24) * 96 / 25.4, A4_WIDE_INNER = (210 - 20) * 96 / 25.4;   // A4 縦で余白 12mm、A4 横で余白 10mm
+  // 1 枚に入る高さ（px）。A4 縦で余白 12mm、A4 横で余白 10mm。ブラウザは紙の内の幅と高さを整数の px にして組むので、刷って測った値（縦 704×1032、横 1047×719）
+  // 幅は style.css・kondate.css の .is-measure
+  var A4_INNER = 1032, A4_WIDE_INNER = 719;
   function pageCount(units, H) {
     var groups = [];
     units.forEach(function (u, i) {
@@ -799,7 +801,7 @@
     });
     var n = 1, start = 0;
     groups.forEach(function (g) {
-      if (g.bottom - start > H + 0.5 && g.top > start) { n++; start = g.top - g.head; }
+      if (g.bottom - start > H && g.top > start) { n++; start = g.top - (g.head > H / 4 ? 0 : g.head); }   // 紙の 4 分の 1 より高い頭は、ブラウザが次の紙で繰り返さない
     });
     return n;
   }
