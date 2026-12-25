@@ -138,7 +138,7 @@
   }
   /** 班の例を出すか: 名簿・別の班・同じ班・記録がどれも空のとき */
   function isGroupEmpty(s) {
-    return !s.numbers && !(s.people + s.apart + s.together).trim() && !s.history.length;
+    return !s.received && !s.numbers && !(s.people + s.apart + s.together).trim() && !s.history.length;
   }
   /** 番号だけの名簿（1, 2, …, n） */
   function numberPeople(n) {
@@ -773,9 +773,14 @@
       title: line1(o.title, 40),
     };
   }
+  /** 共有リンクで受け取って保存した割り当て（received = リンクの # 以降の s= の値）。読めない物は持たない */
+  function withReceived(d, received, decode) {
+    if (typeof received === 'string' && decode('#s=' + received)) d.received = received;
+    return d;
+  }
   function normalizeDuty(o) {
     o = o && typeof o === 'object' ? o : {};
-    return {
+    return withReceived({
       people: String(o.people == null ? '' : o.people).slice(0, LIMITS.textLen),
       duties: String(o.duties == null ? '' : o.duties).slice(0, 2000),
       unavail: String(o.unavail == null ? '' : o.unavail).slice(0, 4000),
@@ -783,10 +788,10 @@
       seed: intIn(o.seed, 0, 4294967295, 0),
       credit: o.credit === undefined ? true : !!o.credit,
       counts: o.counts === undefined ? true : !!o.counts,
-    };
+    }, o.received, decodeDutyShare);
   }
   /**
-   * 紙の枚数。units は上から順の { top, bottom, head: 次の紙で繰り返す表の頭の高さ, join: 'next'（次と離さない）か 'prev'（前と離さない） }（px）
+   * 紙の枚数。units は上から順の { top, bottom, head: 次の紙で繰り返す表の頭の高さ, join: 'next'（次と離さない）か 'prev'（前と離さない）, next: 必ず次の紙から始めるか }（px）
    * 途中で切らないまとまりごとに、紙の下の端を越えたら次の紙へ送る（style.css の break-inside・break-after・break-before と同じ決まり）
    */
   // 1 枚に入る高さ（px）。A4 縦で余白 12mm、A4 横で余白 10mm。ブラウザは紙の内の幅と高さを整数の px にして組むので、刷って測った値（縦 704×1032、横 1047×719）
@@ -797,13 +802,36 @@
     units.forEach(function (u, i) {
       var g = groups[groups.length - 1], before = units[i - 1];
       if (g && (u.join === 'prev' || (before && before.join === 'next'))) g.bottom = u.bottom;
-      else groups.push({ top: u.top, bottom: u.bottom, head: u.head });
+      else groups.push({ top: u.top, bottom: u.bottom, head: u.head, next: u.next });
     });
     var n = 1, start = 0;
     groups.forEach(function (g) {
-      if (g.bottom - start > H && g.top > start) { n++; start = g.top - (g.head > H / 4 ? 0 : g.head); }   // 紙の 4 分の 1 より高い頭は、ブラウザが次の紙で繰り返さない
+      if (g.next) { n++; start = g.top; }
+      else if (g.bottom - start > H && g.top > start) { n++; start = g.top - (g.head > H / 4 ? 0 : g.head); }   // 紙の 4 分の 1 より高い頭は、ブラウザが次の紙で繰り返さない
     });
     return n;
+  }
+
+  /**
+   * 紙の幅に入らない表の列の分け方。widths は左端（日付・名前）を除いた列の幅、max は 1 枚に入る列の幅の合計
+   * @returns {number[]} 紙ごとの列の数。いちばん少ない枚数で、幅ができるだけそろうように分ける
+   */
+  function splitColumns(widths, max) {
+    function cut(limit) {
+      var out = [], sum = 0;
+      widths.forEach(function (w) {
+        if (!out.length || sum + w > limit) { out.push(0); sum = 0; }
+        out[out.length - 1]++; sum += w;
+      });
+      return out;
+    }
+    var best = cut(max), n = best.length;
+    for (var limit = max - 1; limit > 0; limit--) {
+      var c = cut(limit);
+      if (c.length > n) break;
+      best = c;
+    }
+    return best;
   }
 
   // 保存が空（無い・人も当番も空）で開いたときの入力。班と当番が入った状態で開き、表を出す（Q-339。先例は sekigae の Q-307）。
@@ -821,7 +849,7 @@
   }
   function normalizeGroup(o) {
     o = o && typeof o === 'object' ? o : {};
-    return {
+    return withReceived({
       people: String(o.people == null ? '' : o.people).slice(0, LIMITS.textLen),
       numbers: !!o.numbers,
       count: intIn(o.count, 1, LIMITS.people, 30),
@@ -841,7 +869,7 @@
         h = h && typeof h === 'object' ? h : {};
         return { at: line1(h.at, 30), groups: normalizeGroupsList(h.groups) };
       }).filter(function (h) { return h.groups.length; }),
-    };
+    }, o.received, decodeGroupShare);
   }
   function addHistory(history, entry) {
     return [entry].concat(history || []).slice(0, LIMITS.history);
@@ -896,7 +924,7 @@
     encodeDutyShare: encodeDutyShare, decodeDutyShare: decodeDutyShare,
     normalizeDuty: normalizeDuty, firstDuty: firstDuty, normalizeDutySettings: normalizeDutySettings, normalizeGroup: normalizeGroup, autoConds: autoConds, isGroupEmpty: isGroupEmpty, addHistory: addHistory,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
-    esc: esc, pageCount: pageCount, A4_INNER: A4_INNER, A4_WIDE_INNER: A4_WIDE_INNER,
+    esc: esc, pageCount: pageCount, splitColumns: splitColumns, A4_INNER: A4_INNER, A4_WIDE_INNER: A4_WIDE_INNER,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

@@ -26,7 +26,7 @@ function open({ lang = 'ja', saved = null, hash = '' } = {}) {
       addEventListener: (t, f) => { (on[t] ||= []).push(f); },
       setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] ?? null,
       querySelector() { return (this.link ||= Object.assign(el(), { attrs: {}, getAttribute: () => '../' })); },
-      appendChild() {}, click() {}, remove() {}, focus() {},
+      closest: () => null, appendChild() {}, click() {}, remove() {}, focus() {},
     };
   };
   const $ = (id) => (els[id] ||= el());

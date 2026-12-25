@@ -39,7 +39,8 @@
   };
 
   var state = C.normalizeGroup(store.get('group', {}));
-  var shared = null, sharedMode = false;
+  var shared = null;        // 共有リンクで受け取った班。保存しても（state.received）、名簿・条件・数を変えるか「分け直す」まで、この班を出す
+  var sharedMode = false;   // 受け取った画面は「保存する」まで端末のデータを書きかえない
   var last = null;   // いま出している班
   var example = false;      // 名簿が空で、班の例を出しているか
   var namesEdited = false;  // 名簿の欄を直した（直したときだけ、名簿の印から条件を入れる。保存してあった班は開いただけでは変えない）
@@ -60,6 +61,11 @@
     el.apart.value = d.apart; el.together.value = d.together; el.avoidPrev.checked = d.avoidPrev;
     el.title.value = d.title; el.credit.checked = d.credit;
     state = d;
+    setReceived(d.received);
+  }
+  function setReceived(v) {
+    if (v) state.received = v; else delete state.received;
+    shared = v ? C.decodeGroupShare('#s=' + v) : null;
   }
 
   var bar = window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'print', jump: 'result-card', text: 'fixbar-text', onClick: function () { doPrint(); } });
@@ -178,7 +184,7 @@
   }
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
 
-  function printTitle() { return (shared && shared.title) || state.title || T.printTitle; }
+  function printTitle() { return state.title || T.printTitle; }
 
   function buildPrint() {
     if (!last) { el.printArea.innerHTML = ''; return; }
@@ -205,8 +211,8 @@
   }
 
   var timer = 0;
-  function onInput() {
-    shared = null;
+  function onInput(e) {
+    if (!e.target.closest('#opt-print')) setReceived('');   // 印刷の設定だけなら、受け取った班のまま
     clearTimeout(timer);
     timer = setTimeout(compute, 250);
   }
@@ -219,7 +225,7 @@
     box.addEventListener('change', onInput);
   });
   $('print').addEventListener('click', doPrint);
-  $('reroll').addEventListener('click', function () { shared = null; state.seed = newSeed(); compute(); });
+  $('reroll').addEventListener('click', function () { setReceived(''); state.seed = newSeed(); compute(); });
   $('decide').addEventListener('click', function () {
     if (!last || example) return;
     state.history = C.addHistory(state.history, { at: nowLabel(), groups: last.groups });
@@ -264,7 +270,7 @@
       var r = C.parseBackup(text, TOOL, ['group']);
       if (!r.ok) { msg.textContent = LANG === 'en' ? T.readFail + ' ' + T.tooBig.split('. ')[1] : r.error; return; }
       if (!window.confirm(T.importConfirm)) return;
-      shared = null; sharedMode = false; $('shared-banner').hidden = true;
+      sharedMode = false; $('shared-banner').hidden = true;
       apply(r.data.group);
       if (r.data.duty) store.set('duty', C.normalizeDuty(r.data.duty));
       renderHistory();
@@ -278,12 +284,13 @@
   if (!state.seed) state.seed = newSeed();
   var fromShare = /^#s=/.test(location.hash) ? C.decodeGroupShare(location.hash) : null;
   if (fromShare) {
-    shared = fromShare; sharedMode = true;
+    sharedMode = true;
     var list = fromShare.people || C.numberPeople(fromShare.count);
     apply(Object.assign({}, state, {
       people: fromShare.people ? list.map(function (p) { return p.name + (p.g === 'M' ? ',男' : p.g === 'F' ? ',女' : '') + (p.star ? '★' : ''); }).join('\n') : '',
       numbers: !fromShare.people, count: fromShare.count, by: 'count', n: fromShare.groups.length, seed: fromShare.seed, title: fromShare.title,
       apart: '', together: '', avoidPrev: false, gender: false, star: false,
+      received: location.hash.slice(3),
     }));
     $('shared-banner').hidden = false;
     $('shared-msg').textContent = T.shared(C.seedLabel(fromShare.seed), !!fromShare.people);
