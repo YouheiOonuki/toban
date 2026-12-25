@@ -41,12 +41,12 @@
   function setRadio(name, v) { var r = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r) r.checked = true; }
 
   var state = C.normalizeDuty(store.get('duty', {}));
-  var shared = null;        // 共有リンクで受け取った表（何か変えるまで、この表を出す）
+  var shared = null;        // 共有リンクで受け取った表。保存しても（state.received）、名簿・当番・条件を変えるか「引き直す」まで、この表を出す
   var sharedMode = false;   // 受け取った画面は「保存する」まで端末のデータを書きかえない
 
   function readForm() {
     return {
-      people: el.people.value, duties: el.duties.value, unavail: el.unavail.value, seed: state.seed,
+      people: el.people.value, duties: el.duties.value, unavail: el.unavail.value, seed: state.seed, received: state.received,
       credit: el.printCredit.checked, counts: el.printCounts.checked,
       settings: {
         start: el.start.value, end: el.end.value, unit: radio('unit'), order: radio('order'), skipHolidays: el.skipHol.checked, title: el.title.value,
@@ -63,6 +63,12 @@
     el.days.querySelectorAll('input').forEach(function (i) { i.checked = d.settings.days.indexOf(Number(i.value)) >= 0; });
     el.printCredit.checked = d.credit; el.printCounts.checked = d.counts;
     state = d;
+    setReceived(d.received);
+  }
+
+  function setReceived(v) {
+    if (v) state.received = v; else delete state.received;
+    shared = v ? C.decodeDutyShare('#s=' + v) : null;
   }
 
   // 上端の固定バー（面が画面の外にあるときだけ、出来上がる物の 1 行と印刷ボタンを出す）
@@ -143,12 +149,13 @@
     if (rr.skipped.length && s.skipHolidays) notes.push(T.skipped(rr.skipped.map(function (x) { return { label: dateLabel(x.date), name: x.name }; })));
     renderNotes(notes);
     var unit = fromShare ? shared.settings.unit : s.unit;
-    last = { names: names, duties: duties, rows: rows, table: table, counts: counts, unit: unit, title: fromShare ? shared.settings.title : s.title };
+    last = { names: names, duties: duties, rows: rows, table: table, counts: counts, unit: unit, title: s.title };
     el.counts.innerHTML = countsHtml(last);
     el.paper.hidden = false;
     el.countsBox.hidden = el.printCounts.checked;   // 紙に入れない時だけ、紙の外に出す
-    el.seedLabel.textContent = s.order === 'lottery' && !fromShare ? window.TEXT.ja.seed(C.seedLabel(state.seed)) : '';
-    el.rerollRow.hidden = fromShare || s.order !== 'lottery';
+    var lottery = s.order === 'lottery' && !(fromShare && sharedMode);
+    el.seedLabel.textContent = lottery ? window.TEXT.ja.seed(C.seedLabel(state.seed)) : '';
+    el.rerollRow.hidden = !lottery;
     buildPrint();
     var made = T.made(window.Make.pages(el.printArea, C.A4_INNER), names, rows.length, unit);
     showMade(made, false);
@@ -210,6 +217,7 @@
     // 1 枚に収まりやすいように、行が多いときは字と余白を小さく（回数の表も数える）
     var dense = last.rows.length + (el.printCounts.checked ? last.names.length + 3 : 0) > 26 ? ' dense' : '';
     el.printArea.innerHTML = '<div class="sheet duty-sheet' + dense + '">' + sheetInner(last, ['h1', 'h2']) + '</div>';
+    window.Make.split(el.printArea);
     el.paper.innerHTML = sheetInner(last, ['p', 'h3']);
     cutPaper();
   }
@@ -235,8 +243,8 @@
   function doPrint() { buildPrint(); window.print(); }
 
   var timer = 0;
-  function onInput() {
-    if (shared) { shared = null; }
+  function onInput(e) {
+    if (!e || !e.target.closest('#opt-print')) setReceived('');   // 印刷の設定だけなら、受け取った表のまま
     clearTimeout(timer);
     timer = setTimeout(compute, 250);
   }
@@ -252,7 +260,7 @@
     prevStart = el.start.value;
   });
   $('print').addEventListener('click', doPrint);
-  el.reroll.addEventListener('click', function () { state.seed = newSeed(); compute(); });
+  el.reroll.addEventListener('click', function () { setReceived(''); state.seed = newSeed(); compute(); });
 
   // 祝日の表の範囲と確認日
   (function () {
@@ -267,7 +275,7 @@
     if (!last) { msg.textContent = T.noPeople; return; }
     var withNames = $('share-names').checked;
     if (withNames && !window.confirm(window.TEXT.ja.shareConfirmNames)) return;
-    var hash = C.encodeDutyShare({ people: last.names, duties: last.duties, settings: shared ? shared.settings : state.settings, seed: state.seed, table: last.table }, withNames);
+    var hash = C.encodeDutyShare({ people: last.names, duties: last.duties, settings: state.settings, seed: state.seed, table: last.table }, withNames);
     var url = location.href.split('#')[0] + '#s=' + hash;
     box.value = url; box.hidden = false;
     var done = function () { msg.textContent = window.TEXT.ja.shareDone; };
@@ -297,7 +305,7 @@
       var r = C.parseBackup(text, TOOL, ['duty']);
       if (!r.ok) { msg.textContent = r.error; return; }
       if (!window.confirm('ファイルの内容で、今の当番表と班分けの入力を置き換えます。よろしいですか？')) return;
-      shared = null; sharedMode = false; $('shared-banner').hidden = true;
+      sharedMode = false; $('shared-banner').hidden = true;
       apply(r.data.duty);
       if (r.data.group) store.set('group', C.normalizeGroup(r.data.group));
       compute();
@@ -315,14 +323,14 @@
   }
   if (!state.seed) state.seed = newSeed();
   if (fromShare) {
-    shared = fromShare; sharedMode = true;
+    sharedMode = true;
     var people = fromShare.people || C.numberPeople(fromShare.count).map(function (p) { return p.name; });
     apply({ people: people.join('\n'), duties: fromShare.duties.map(function (d) { return d.k > 1 ? d.name + ' ' + d.k : d.name; }).join('\n'),
-      unavail: '', settings: fromShare.settings, seed: fromShare.seed, credit: true, counts: true });
+      unavail: '', settings: fromShare.settings, seed: fromShare.seed, credit: true, counts: true, received: hash.slice(3) });
     $('shared-banner').hidden = false;
     $('shared-msg').textContent = T.shared(!!fromShare.people);
     $('shared-save').addEventListener('click', function () {
-      sharedMode = false; save();
+      sharedMode = false; compute();
       $('shared-banner').hidden = true;
       history.replaceState(null, '', location.pathname);
     });
@@ -332,6 +340,7 @@
       var n = Math.min(50, Math.max(2, Number(m[1])));
       var list = []; for (var i = 1; i <= n; i++) list.push(i + '班');
       if (!el.people.value.trim() || el.people.value.trim() === list.join('\n') || window.confirm(T.fromHanConfirm(n))) {
+        if (el.people.value.trim() !== list.join('\n')) setReceived('');
         el.people.value = list.join('\n');
       }
       history.replaceState(null, '', location.pathname);

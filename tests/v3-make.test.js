@@ -242,3 +242,95 @@ test('面の紙の枚数は、刷った PDF の枚数と同じ（当番表・献
     assert.ok(seen.size > 1);
   } finally { await b.close(); }
 });
+
+test('splitColumns: 1 枚に入る幅ごとに分け、いちばん少ない枚数で幅をそろえる', () => {
+  assert.deepEqual(C.splitColumns([10, 10, 10], 30), [3]);
+  assert.deepEqual(C.splitColumns([10, 10, 10, 10], 30), [2, 2]);
+  assert.deepEqual(C.splitColumns([10, 10, 10, 10, 10, 10, 10], 30), [3, 3, 1]);
+  assert.deepEqual(C.splitColumns([50, 10, 10], 30), [1, 2]);   // 1 列だけでも入らない
+  assert.equal(C.pageCount([{ top: 0, bottom: 20, head: 5 }, { top: 20, bottom: 40, head: 5, next: true }], 100), 2);
+});
+test('当番表: 縮めても入らない列は次の紙へ。左端の列はどの紙にも出し、列は 1 回ずつ', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    const p = await b.newPage();
+    await p.route(/^https?:/, (r) => r.abort());
+    const url = require('node:url').pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+    const duties = ['日直', '給食 2', 'そうじ 3', '黒板', '窓', '花の水やり', '配り物', '図書', '体育', '音楽', '電気', 'かぎ'];
+    for (const [name, split] of [['青木', false], ['Christopher_Alexander', true]]) {
+      await p.goto(url);
+      await p.evaluate((d) => localStorage.setItem('toban_duty', JSON.stringify(d)), { people: Array.from({ length: 7 }, (_, i) => name + i).join('\n'), duties: duties.join('\n'), settings: { start: '2026-12-01', end: '2026-12-31' } });
+      await p.reload();
+      const r = await p.evaluate(() => ({
+        tables: [...document.querySelectorAll('#print-area table')].map((t) => ({ counts: t.classList.contains('p-counts'), next: t.classList.contains('p-next'), head: [...t.tHead.rows[0].cells].map((c) => c.textContent), cols: [...new Set([...t.rows].map((x) => x.cells.length))] })),
+        made: document.getElementById('made').textContent }));
+      const roster = r.tables.filter((t) => !t.counts), want = duties.map((d) => d.replace(/ \d$/, ''));
+      assert.equal(roster.length > 1, split);
+      assert.deepEqual(roster.flatMap((t) => t.head.slice(1)), want);
+      roster.forEach((t, i) => { assert.equal(t.head[0], '日'); assert.equal(t.next, i > 0); assert.deepEqual(t.cols, [t.head.length]); });
+      const pdf = (await p.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+      assert.equal(Number(r.made.match(/A4 (\d+)枚/)[1]), (pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length);
+    }
+  } finally { await b.close(); }
+});
+
+test('共有リンクで受け取った班・当番表は、保存して開き直しても、印刷の設定を変えても替わらない。名簿・条件を変えるか引き直すと替わる', { skip: !hasPw && 'playwright が無い' }, async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    const url = (f) => require('node:url').pathToFileURL(path.join(__dirname, '..', f)).href;
+    const names = Array.from({ length: 12 }, (_, i) => '人' + (i + 1));
+    // くじの計算では出ない並び（名簿の順に 2 人ずつ・同じ人が続く）を、受け取った割り当てにする
+    const people = names.map((n, i) => ({ name: n, g: i % 2 ? 'F' : 'M', star: i < 3 }));
+    const groups = [0, 1, 2, 3, 4, 5].map((i) => [names[i * 2], names[i * 2 + 1]]);
+    const table = Array.from({ length: 4 }, (_, i) => [[i < 2 ? 5 : 7]]);
+    const settings = { start: '2026-12-01', end: '2026-12-04', days: [1, 2, 3, 4, 5], order: 'lottery', title: '元の見出し' };
+    for (const withNames of [true, false]) {
+      const cases = [
+        ['group/index.html', '#s=' + C.encodeGroupShare({ people, seed: 9, groups, title: '元の見出し' }, withNames), '#names'],
+        ['en/index.html', '#s=' + C.encodeGroupShare({ people, seed: 9, groups, title: '元の見出し' }, withNames), '#names'],
+        ['index.html', '#s=' + C.encodeDutyShare({ people: names, duties: [{ name: '日直', k: 1 }], settings, seed: 9, table }, withNames), '#people'],
+      ];
+      for (const [f, hash, roster] of cases) {
+        const p = await (await b.newContext()).newPage();
+        p.on('dialog', (d) => d.accept());
+        await p.route(/^https?:/, (r) => r.abort());
+        const paper = () => p.evaluate(() => [...document.querySelectorAll('#print-area .p-group, #print-area .p-table:not(.p-counts) tbody tr')].map((e) => e.textContent).join('|'));
+        const open = (id) => p.evaluate((q) => { document.getElementById(q).closest('details').open = true; }, id);
+        await p.goto(url(f) + hash);
+        const first = await paper();
+        assert.ok(first, f);
+        await p.click('#shared-save');
+        await p.goto(url(f));
+        assert.equal(await paper(), first, f + ' 保存して開き直す');
+        await open('title');
+        await p.fill('#title', '新しい見出し');
+        await p.click('#print-credit');
+        await p.waitForTimeout(350);
+        assert.equal(await paper(), first, f + ' 印刷の設定');
+        assert.equal(await p.textContent('#print-area .p-title'), '新しい見出し');
+        await p.reload();
+        assert.equal(await paper(), first, f + ' 印刷の設定の後に開き直す');
+        await p.click('#reroll');
+        const drawn = await paper();
+        assert.notEqual(drawn, first, f + ' 引き直す');
+        await p.reload();
+        assert.equal(await paper(), drawn, f + ' 引き直して開き直す');
+        await p.goto('about:blank');
+        await p.goto(url(f) + hash);
+        assert.equal(await paper(), first);
+        await p.fill(roster, names.slice(0, 11).join('\n'));
+        await p.waitForTimeout(350);
+        assert.notEqual(await paper(), first, f + ' 名簿');
+        await p.context().close();
+      }
+    }
+  } finally { await b.close(); }
+});
+
+test('日付の欄は max を持つ（無いと、8 けたを続けて打った時に年が 6 けたになって空になる）', () => {
+  for (const file of ['index.html', 'kondate/index.html']) {
+    const inputs = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').match(/<input type="date"[^>]*>/g);
+    assert.ok(inputs.length);
+    for (const t of inputs) assert.match(t, / max="2099-12-31"/);
+  }
+});

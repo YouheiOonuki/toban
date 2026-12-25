@@ -203,6 +203,9 @@ table.roster tbody th { text-align: left; }
 .dense .p-h2 { margin-top: 4mm; }
 .p-table.p-counts { width: 60%; }
 .p-table.p-counts td { min-width: 4em; }
+/* 幅が入らず列で分けた表（make.js の split）の、2 枚目から */
+.p-next { break-before: page; }
+.p-fold :is(th, td) { word-break: normal; overflow-wrap: anywhere; }
 /* 作成元の 1 行だけが次の紙に落ちないように、前の表の最後の行と同じ紙に置く */
 .p-credit { font-size: 8pt; line-height: 1.3; color: #555; text-align: right; margin-top: 2mm; break-before: avoid; }
 /* 出力を作る画面（v3）の見本 */
