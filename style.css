@@ -221,6 +221,7 @@ body:has(> .v3-make) { overflow-anchor: none; }   /* 触っている欄の位置
 .v3-make .days .check + .check { margin-top: 0; }
 .v3-paper :is(.p-sub, .p-credit) { font-size: 15px; }
 .v3-paper .p-table.p-counts { width: auto; min-width: 60%; }
+.v3-sample > .side-note { margin-bottom: var(--sp-2); font-size: 15px; line-height: 1.5; color: var(--muted); }
 .v3-sample > .btn { margin-top: var(--sp-3); }
 .v3-sample > div > .notes { margin-top: var(--sp-3); }
 .v3-set > .notice { margin-bottom: var(--sp-4); background: none; padding-block: 0; }

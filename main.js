@@ -206,11 +206,11 @@
     return h;
   }
   function buildPrint() {
-    if (!last) { el.printArea.innerHTML = ''; el.paper.innerHTML = ''; el.more.hidden = true; return; }
+    if (!last) { el.printArea.innerHTML = ''; el.paper.innerHTML = ''; el.more.hidden = $('side').hidden = true; return; }
     // 1 枚に収まりやすいように、行が多いときは字と余白を小さく（回数の表も数える）
     var dense = last.rows.length + (el.printCounts.checked ? last.names.length + 3 : 0) > 26 ? ' dense' : '';
     el.printArea.innerHTML = '<div class="sheet duty-sheet' + dense + '">' + sheetInner(last, ['h1', 'h2']) + '</div>';
-    el.paper.innerHTML = '<p class="v3-side">' + T.side + '</p>' + sheetInner(last, ['p', 'h3']);
+    el.paper.innerHTML = sheetInner(last, ['p', 'h3']);
     cutPaper();
   }
   // 見本は、狭い幅では初めの 10 行まで（下の設定まで遠くならないように）。ボタンで全部出す
@@ -228,7 +228,8 @@
     el.more.textContent = whole ? T.less : T.more(rest, last.unit);
     el.more.setAttribute('aria-expanded', String(whole));
   }
-  function markWide() { window.Make.wide(el.paper); }
+  // 「横にスクロール」は、表が見本に入らない時だけ、紙の外（上）に出す
+  function markWide() { $('side').hidden = el.paper.scrollWidth <= el.paper.clientWidth + 1; }
   window.addEventListener('resize', markWide);
   el.more.addEventListener('click', function () { whole = !whole; cutPaper(); });
   function doPrint() { buildPrint(); window.print(); }

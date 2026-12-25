@@ -184,3 +184,30 @@ test('グループ分け: 守れない条件の理由は 1 行と「ほか N 件
     }
   } finally { await b.close(); }
 });
+
+test('当番表: 「横にスクロール」は、表が見本に入らない時だけ、紙の外（上）に出る。印刷には出ない', { skip: !hasPw && 'playwright が無い' }, async () => {
+  assert.ok(html.indexOf('id="side"') > 0 && html.indexOf('id="side"') < html.indexOf('id="paper"'));
+  const b = await require('playwright').chromium.launch();
+  try {
+    for (const width of [320, 390, 1280]) {
+      const p = await b.newPage({ viewport: { width, height: 844 } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(require('node:url').pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
+      const see = () => p.evaluate(() => { const s = document.getElementById('side'), q = document.getElementById('paper'); return { shown: s.getClientRects().length > 0, over: q.scrollWidth > q.clientWidth + 1, above: s.getBoundingClientRect().bottom <= q.getBoundingClientRect().top, inside: q.textContent.includes('横にスクロール') || document.getElementById('print-area').textContent.includes('横にスクロール'), page: document.documentElement.scrollWidth <= innerWidth }; });
+      let m = await see();
+      assert.deepEqual([m.shown, m.over, m.inside, m.page], [false, false, false, true], width + ' 例');
+      await p.fill('#people', Array.from({ length: 20 }, (_, i) => 'なまえ' + i).join('\n'));
+      await p.fill('#duties', Array.from({ length: 12 }, (_, i) => '体育館ステージ' + 'あいうえおかきくけこさし'[i]).join('\n'));
+      await p.waitForTimeout(400);
+      m = await see();
+      assert.deepEqual([m.shown, m.inside, m.page], [m.over, false, true], String(width));
+      if (width < 800) assert.deepEqual([m.shown, m.above], [true, true], String(width));
+      await p.emulateMedia({ media: 'print' });
+      assert.equal(await p.isVisible('#side'), false);
+      await p.emulateMedia({ media: 'screen' });
+      await p.fill('#duties', ''); await p.waitForTimeout(400);
+      assert.equal(await p.isVisible('#side'), false, width + ' 当番が空');
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
