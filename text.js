@@ -198,7 +198,7 @@
     },
     unavailState: function (n) { return n ? n + ' 人' : 'なし'; },
     endState: function (end, auto) { return auto ? 'はじめの日から 1 か月' : (end ? end.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1/$2') + ' まで' : 'なし'); },
-    printState: function (t) { return t || '見出しなし'; },
+    printState: function (t) { return '見出し: ' + t; },
     printTitle: '当番表',
     credit: 'yorozu-craft.com/toban/print/ で作成',
     counts: '回数',
